@@ -375,6 +375,32 @@ export default function App() {
     }
   };
 
+  const handleDeleteTimelineEvent = (eventId: string) => {
+    void commitUpdate(
+      (curr, live, ts) => ({
+        ...curr,
+        fullness: live.fullness,
+        energy: live.energy,
+        lastUpdated: ts,
+        timeline: curr.timeline.filter((item) => item.id !== eventId),
+      }),
+      'ลบรายการประวัติแล้ว'
+    );
+  };
+
+  const handleClearTimeline = () => {
+    void commitUpdate(
+      (curr, live, ts) => ({
+        ...curr,
+        fullness: live.fullness,
+        energy: live.energy,
+        lastUpdated: ts,
+        timeline: [],
+      }),
+      'ล้างประวัติ 24 ชั่วโมงล่าสุดเรียบร้อยแล้ว'
+    );
+  };
+
   return (
     <div className="onlyme-ambient-bg min-h-dvh w-full px-4 py-5 text-[#eef1f8]">
       <div className="mx-auto w-full max-w-[430px]">
@@ -416,7 +442,12 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          <TimelineFeed events={recentTimeline} />
+          <TimelineFeed
+            events={recentTimeline}
+            isAdmin={isAdmin}
+            onDeleteEvent={handleDeleteTimelineEvent}
+            onClearAll={handleClearTimeline}
+          />
         </main>
 
         <Footer
