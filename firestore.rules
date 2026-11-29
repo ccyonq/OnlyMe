@@ -63,13 +63,7 @@ service cloud.firestore {
       return data.keys().hasAll([
           'currentlyDoing',
           'mood',
-          'fullness',
-          'energy',
-          'lastUpdated',
           'statusUpdatedAt',
-          'isSleeping',
-          'hasCaffeine',
-          'isFrozen',
           'timeline',
           'updatedAt',
           'updatedBy'
@@ -77,15 +71,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'currentlyDoing',
           'mood',
-          'fullness',
-          'energy',
-          'lastUpdated',
           'statusUpdatedAt',
-          'isSleeping',
-          'sleepStartedAt',
-          'hasCaffeine',
-          'caffeineUntil',
-          'isFrozen',
           'timeline',
           'updatedAt',
           'updatedBy'
@@ -96,15 +82,7 @@ service cloud.firestore {
         data.mood is string &&
         data.mood.size() >= 1 &&
         data.mood.size() <= 80 &&
-        data.fullness is int && data.fullness >= 0 && data.fullness <= 100 &&
-        data.energy is int && data.energy >= 0 && data.energy <= 100 &&
-        data.lastUpdated is int && data.lastUpdated >= 0 &&
         data.statusUpdatedAt is int && data.statusUpdatedAt >= 0 &&
-        data.isSleeping is bool &&
-        (!('sleepStartedAt' in data) || data.sleepStartedAt == null || (data.sleepStartedAt is int && data.sleepStartedAt >= 0)) &&
-        data.hasCaffeine is bool &&
-        (!('caffeineUntil' in data) || data.caffeineUntil == null || (data.caffeineUntil is int && data.caffeineUntil >= 0)) &&
-        data.isFrozen is bool &&
         isValidTimelineList(data.timeline) &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time &&
@@ -162,18 +140,18 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'currentlyDoing',
           'mood',
+          'statusUpdatedAt',
+          'timeline',
+          'updatedAt',
+          'updatedBy',
           'fullness',
           'energy',
           'lastUpdated',
-          'statusUpdatedAt',
           'isSleeping',
           'sleepStartedAt',
           'hasCaffeine',
           'caffeineUntil',
-          'isFrozen',
-          'timeline',
-          'updatedAt',
-          'updatedBy'
+          'isFrozen'
         ]);
       allow delete: if false;
     }

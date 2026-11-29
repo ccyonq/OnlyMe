@@ -2,14 +2,14 @@
   "entities": {
     "StatusProfile": {
       "title": "StatusProfile",
-      "description": "Live personal status, mood, fullness, energy, buffs, and bounded 24-hour activity timeline for OnlyMe.",
+      "description": "Live personal status, mood, and bounded 24-hour activity timeline for OnlyMe.",
       "type": "object",
       "properties": {
         "currentlyDoing": {
           "type": "string",
           "minLength": 1,
           "maxLength": 120,
-          "description": "Current live activity text displayed on the public HUD."
+          "description": "Current live activity text displayed on the public view."
         },
         "mood": {
           "type": "string",
@@ -17,41 +17,9 @@
           "maxLength": 80,
           "description": "Current mood chip text with optional emoji."
         },
-        "fullness": {
-          "type": "integer",
-          "description": "Baseline fullness percentage (0-100) at lastUpdated."
-        },
-        "energy": {
-          "type": "integer",
-          "description": "Baseline energy percentage (0-100) at lastUpdated."
-        },
-        "lastUpdated": {
-          "type": "integer",
-          "description": "Unix epoch milliseconds when fullness/energy baseline was recorded."
-        },
         "statusUpdatedAt": {
           "type": "integer",
-          "description": "Unix epoch milliseconds when currentlyDoing was last changed."
-        },
-        "isSleeping": {
-          "type": "boolean",
-          "description": "Whether sleep regeneration mode is active."
-        },
-        "sleepStartedAt": {
-          "type": "integer",
-          "description": "Optional Unix epoch milliseconds when sleep started, or null."
-        },
-        "hasCaffeine": {
-          "type": "boolean",
-          "description": "Whether the 2-hour caffeine buff is active."
-        },
-        "caffeineUntil": {
-          "type": "integer",
-          "description": "Optional Unix epoch milliseconds when caffeine buff expires, or null."
-        },
-        "isFrozen": {
-          "type": "boolean",
-          "description": "Whether automatic stat decay is manually paused."
+          "description": "Unix epoch milliseconds when status or mood was last updated."
         },
         "timeline": {
           "type": "array",
@@ -72,13 +40,7 @@
       "required": [
         "currentlyDoing",
         "mood",
-        "fullness",
-        "energy",
-        "lastUpdated",
         "statusUpdatedAt",
-        "isSleeping",
-        "hasCaffeine",
-        "isFrozen",
         "timeline",
         "updatedAt",
         "updatedBy"
@@ -140,7 +102,7 @@
       "schema": {
         "$ref": "#/entities/StatusProfile"
       },
-      "description": "Stores the public live status document (e.g. /status/current). Publicly readable via get; writable only by verified admin."
+      "description": "Stores the public live status document (/status/current). Publicly readable via get; writable only by verified admin."
     },
     "/boosts/{dateKey}": {
       "schema": {

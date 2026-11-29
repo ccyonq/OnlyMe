@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CAFFEINE_DURATION_MS } from './constants';
 import {
   createInitialDemoStatus,
   incrementDailyBoost,
@@ -13,17 +12,11 @@ import {
   subscribeStatus,
 } from './firebase';
 import type { StatusDoc, TimelineCategory, TimelineEvent } from './types';
-import {
-  clampPercent,
-  computeLiveStats,
-  filterLast24Hours,
-  isSleepingStatusText,
-} from './utils/statusMath';
+import { filterLast24Hours } from './utils/statusMath';
 import { useVersionChecker } from './hooks/useVersionChecker';
 import { DemoBanner } from './components/DemoBanner';
 import { HeaderBar } from './components/HeaderBar';
 import { StatusHeroCard } from './components/StatusHeroCard';
-import { StatBarsCard } from './components/StatBarsCard';
 import { BoostButton } from './components/BoostButton';
 import { AdminPanel } from './components/AdminPanel';
 import { TimelineFeed } from './components/TimelineFeed';
@@ -81,7 +74,7 @@ export default function App() {
     return unsub;
   }, []);
 
-  // Live local clock tick every 15 seconds for zero-server-cost auto-decay & timestamps
+  // Refresh relative timestamps every 15 seconds
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNow(Date.now());
@@ -99,7 +92,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const computed = useMemo(() => computeLiveStats(status, now), [status, now]);
   const recentTimeline = useMemo(
     () => filterLast24Hours(status.timeline, now),
     [status.timeline, now]
@@ -107,16 +99,11 @@ export default function App() {
 
   const commitUpdate = useCallback(
     async (
-      updater: (
-        current: StatusDoc,
-        currentComputed: ReturnType<typeof computeLiveStats>,
-        timestamp: number
-      ) => StatusDoc,
+      updater: (current: StatusDoc, timestamp: number) => StatusDoc,
       feedback?: string
     ) => {
       const timestamp = Date.now();
-      const liveComputed = computeLiveStats(status, timestamp);
-      const next = updater(status, liveComputed, timestamp);
+      const next = updater(status, timestamp);
       setNow(timestamp);
       setStatus(next);
       try {
@@ -163,216 +150,77 @@ export default function App() {
 
   const handleRoutineWakeUp = () => {
     void commitUpdate(
-      (curr, live, ts) => {
-        // คำนวณพลังงานที่ฟื้นฟูจากเวลาที่หลับ หรือเติมให้สดชื่นอย่างน้อย +20% หากเพิ่งกด
-        const sleptHours =
-          curr.isSleeping && curr.sleepStartedAt
-            ? Math.max(0, (ts - curr.sleepStartedAt) / (1000 * 60 * 60))
-            : 0;
-        const baseEnergy = live.energy;
-        const wakeBonus = sleptHours >= 0.5 ? 0 : 20;
-        const nextEnergy = clampPercent(Math.max(baseEnergy + wakeBonus, sleptHours >= 6 ? 95 : baseEnergy));
-
-        return {
-          ...curr,
-          currentlyDoing: 'กำลังเริ่มต้นวันใหม่ ☀️',
-          mood: '😊 อารมณ์ดี',
-          fullness: live.fullness,
-          energy: nextEnergy,
-          isSleeping: false,
-          sleepStartedAt: null,
-          isFrozen: false,
-          lastUpdated: ts,
-          statusUpdatedAt: ts,
-          timeline: appendEvent(curr.timeline, 'ตื่นนอน ☀️', 'routine', ts),
-        };
-      },
+      (curr, ts) => ({
+        ...curr,
+        currentlyDoing: 'กำลังเริ่มต้นวันใหม่ ☀️',
+        mood: '😊 อารมณ์ดี',
+        statusUpdatedAt: ts,
+        timeline: appendEvent(curr.timeline, 'ตื่นนอน ☀️', 'routine', ts),
+      }),
       'อรุณสวัสดิ์! อัปเดตสถานะตื่นนอนแล้ว ☀️'
     );
   };
 
   const handleRoutineLunch = () => {
     void commitUpdate(
-      (curr, live, ts) => {
-        const nextFullness = clampPercent(live.fullness + 40);
-        return {
-          ...curr,
-          currentlyDoing: 'กำลังกินข้าวเที่ยง 🍜',
-          fullness: nextFullness,
-          energy: live.energy,
-          isSleeping: false,
-          sleepStartedAt: null,
-          lastUpdated: ts,
-          statusUpdatedAt: ts,
-          timeline: appendEvent(curr.timeline, 'กินข้าวเที่ยง 🍜', 'food', ts),
-        };
-      },
-      'บันทึกมื้อเที่ยงเรียบร้อย (+40% ความอิ่ม) 🍜'
+      (curr, ts) => ({
+        ...curr,
+        currentlyDoing: 'กำลังกินข้าวเที่ยง 🍜',
+        statusUpdatedAt: ts,
+        timeline: appendEvent(curr.timeline, 'กินข้าวเที่ยง 🍜', 'food', ts),
+      }),
+      'บันทึกมื้อเที่ยงเรียบร้อย 🍜'
     );
   };
 
   const handleRoutineCoffee = () => {
     void commitUpdate(
-      (curr, live, ts) => ({
+      (curr, ts) => ({
         ...curr,
-        fullness: live.fullness,
-        energy: live.energy,
-        hasCaffeine: true,
-        caffeineUntil: ts + CAFFEINE_DURATION_MS,
-        isSleeping: false,
-        sleepStartedAt: null,
-        lastUpdated: ts,
-        timeline: appendEvent(
-          curr.timeline,
-          'กินกาแฟ ☕',
-          'caffeine',
-          ts
-        ),
+        currentlyDoing: 'กำลังกินกาแฟ ☕',
+        mood: '☕ ตื่นตัว',
+        statusUpdatedAt: ts,
+        timeline: appendEvent(curr.timeline, 'กินกาแฟ ☕', 'caffeine', ts),
       }),
-      'เปิดบัฟคาเฟอีน 2 ชม. แล้ว ☕'
+      'บันทึกเวลากินกาแฟเรียบร้อย ☕'
     );
   };
 
   const handleRoutineSleep = () => {
     void commitUpdate(
-      (curr, live, ts) => ({
+      (curr, ts) => ({
         ...curr,
-        currentlyDoing: 'กำลังพักผ่อน 💤',
+        currentlyDoing: 'กำลังนอนหลับ 💤',
         mood: '😴 ง่วงนอน',
-        fullness: live.fullness,
-        energy: live.energy,
-        isSleeping: true,
-        sleepStartedAt: curr.isSleeping && curr.sleepStartedAt ? curr.sleepStartedAt : ts,
-        hasCaffeine: false,
-        caffeineUntil: null,
-        isFrozen: false,
-        lastUpdated: ts,
         statusUpdatedAt: ts,
         timeline: appendEvent(curr.timeline, 'เข้านอน 💤', 'sleep', ts),
       }),
-      'เปิดโหมดเข้านอนแล้ว ฝันดีนะ 💤'
+      'อัปเดตสถานะเข้านอนแล้ว ฝันดีนะ 💤'
     );
   };
 
-  // --- Manual Controls ---
-
-  const handleQuickDelta = (field: 'fullness' | 'energy', delta: number, logLabel: string) => {
-    void commitUpdate(
-      (curr, live, ts) => ({
-        ...curr,
-        fullness: field === 'fullness' ? clampPercent(live.fullness + delta) : live.fullness,
-        energy: field === 'energy' ? clampPercent(live.energy + delta) : live.energy,
-        lastUpdated: ts,
-        timeline: appendEvent(
-          curr.timeline,
-          logLabel,
-          field === 'fullness' ? 'food' : 'energy',
-          ts
-        ),
-      }),
-      `อัปเดต${field === 'fullness' ? 'ความอิ่ม' : 'พลังงาน'}เรียบร้อย`
-    );
-  };
-
-  const handleSetStatsExact = (fullness: number, energy: number) => {
-    void commitUpdate(
-      (curr, _live, ts) => ({
-        ...curr,
-        fullness: clampPercent(fullness),
-        energy: clampPercent(energy),
-        lastUpdated: ts,
-        timeline: appendEvent(
-          curr.timeline,
-          `ความอิ่ม ${clampPercent(fullness)}% · พลังงาน ${clampPercent(energy)}%`,
-          'energy',
-          ts
-        ),
-      }),
-      'บันทึกค่าความอิ่มและพลังงานแล้ว'
-    );
-  };
+  // --- Status & Mood Controls ---
 
   const handleUpdateStatusText = (nextStatus: string) => {
-    const nextSleeping = isSleepingStatusText(nextStatus);
     void commitUpdate(
-      (curr, live, ts) => ({
+      (curr, ts) => ({
         ...curr,
         currentlyDoing: nextStatus,
-        fullness: live.fullness,
-        energy: live.energy,
-        isSleeping: nextSleeping,
-        sleepStartedAt: nextSleeping
-          ? curr.isSleeping && curr.sleepStartedAt
-            ? curr.sleepStartedAt
-            : ts
-          : null,
-        hasCaffeine: nextSleeping ? false : curr.hasCaffeine,
-        caffeineUntil: nextSleeping ? null : curr.caffeineUntil,
-        isFrozen: nextSleeping ? false : curr.isFrozen,
-        lastUpdated: ts,
         statusUpdatedAt: ts,
         timeline: appendEvent(curr.timeline, nextStatus, 'status', ts),
       }),
-      nextSleeping ? 'เปิดโหมดพักผ่อนและฟื้นฟูพลังงานแล้ว 💤' : 'อัปเดตสถานะเรียบร้อยแล้ว'
+      'อัปเดตสถานะเรียบร้อยแล้ว'
     );
   };
 
   const handleUpdateMood = (nextMood: string) => {
     void commitUpdate(
-      (curr, live, ts) => ({
+      (curr, ts) => ({
         ...curr,
         mood: nextMood,
-        fullness: live.fullness,
-        energy: live.energy,
-        lastUpdated: ts,
         timeline: appendEvent(curr.timeline, nextMood, 'status', ts),
       }),
       'อัปเดตอารมณ์เรียบร้อยแล้ว'
-    );
-  };
-
-  const handleToggleFreeze = () => {
-    void commitUpdate(
-      (curr, live, ts) => {
-        const nextFrozen = !curr.isFrozen;
-        return {
-          ...curr,
-          fullness: live.fullness,
-          energy: live.energy,
-          isFrozen: nextFrozen,
-          lastUpdated: ts,
-          timeline: appendEvent(
-            curr.timeline,
-            nextFrozen ? 'แช่แข็งสถานะ ❄️' : 'ยกเลิกแช่แข็งสถานะ',
-            'status',
-            ts
-          ),
-        };
-      },
-      status.isFrozen ? 'ยกเลิกการแช่แข็งสถานะแล้ว' : 'เปิดระบบแช่แข็งสถานะแล้ว ❄️'
-    );
-  };
-
-  const handleToggleCaffeine = () => {
-    void commitUpdate(
-      (curr, live, ts) => {
-        const nextActive = !live.isCaffeineActive;
-        return {
-          ...curr,
-          fullness: live.fullness,
-          energy: live.energy,
-          hasCaffeine: nextActive,
-          caffeineUntil: nextActive ? ts + CAFFEINE_DURATION_MS : null,
-          lastUpdated: ts,
-          timeline: appendEvent(
-            curr.timeline,
-            nextActive ? 'ได้รับคาเฟอีน ☕' : 'ปิดบัฟคาเฟอีน',
-            'caffeine',
-            ts
-          ),
-        };
-      },
-      computed.isCaffeineActive ? 'ปิดบัฟคาเฟอีนแล้ว' : 'เปิดบัฟคาเฟอีน 2 ชม. แล้ว ☕'
     );
   };
 
@@ -387,11 +235,8 @@ export default function App() {
 
   const handleDeleteTimelineEvent = (eventId: string) => {
     void commitUpdate(
-      (curr, live, ts) => ({
+      (curr) => ({
         ...curr,
-        fullness: live.fullness,
-        energy: live.energy,
-        lastUpdated: ts,
         timeline: curr.timeline.filter((item) => item.id !== eventId),
       }),
       'ลบรายการประวัติแล้ว'
@@ -400,11 +245,8 @@ export default function App() {
 
   const handleClearTimeline = () => {
     void commitUpdate(
-      (curr, live, ts) => ({
+      (curr) => ({
         ...curr,
-        fullness: live.fullness,
-        energy: live.energy,
-        lastUpdated: ts,
         timeline: [],
       }),
       'ล้างประวัติ 24 ชั่วโมงล่าสุดเรียบร้อยแล้ว'
@@ -424,8 +266,6 @@ export default function App() {
         <main className="space-y-4">
           <StatusHeroCard status={status} now={now} />
 
-          <StatBarsCard status={status} computed={computed} now={now} />
-
           <BoostButton count={status.dailyBoosts} onBoost={handleBoost} />
 
           <AnimatePresence>
@@ -433,18 +273,13 @@ export default function App() {
               <div id="admin-panel-section">
                 <AdminPanel
                   status={status}
-                  computed={computed}
                   isDemoMode={!isFirebaseConfigured}
                   onRoutineWakeUp={handleRoutineWakeUp}
                   onRoutineLunch={handleRoutineLunch}
                   onRoutineCoffee={handleRoutineCoffee}
                   onRoutineSleep={handleRoutineSleep}
-                  onQuickDelta={handleQuickDelta}
-                  onSetStatsExact={handleSetStatsExact}
                   onUpdateStatusText={handleUpdateStatusText}
                   onUpdateMood={handleUpdateMood}
-                  onToggleFreeze={handleToggleFreeze}
-                  onToggleCaffeine={handleToggleCaffeine}
                   onResetDemo={handleResetDemo}
                   onLogout={handleLogout}
                 />

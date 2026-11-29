@@ -10,7 +10,7 @@ interface StatusHeroCardProps {
 }
 
 export const StatusHeroCard: React.FC<StatusHeroCardProps> = ({ status, now }) => {
-  const relativeStatusTime = formatRelativeThaiTime(status.statusUpdatedAt || status.lastUpdated, now);
+  const relativeStatusTime = formatRelativeThaiTime(status.statusUpdatedAt, now);
 
   return (
     <motion.section

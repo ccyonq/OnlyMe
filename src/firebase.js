@@ -25,7 +25,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { DEMO_PIN, TIMELINE_WINDOW_MS } from './constants';
-import { clampPercent, getTodayDateKey } from './utils/statusMath';
+import { getTodayDateKey } from './utils/statusMath';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'cc.yonq@gmail.com';
 
@@ -104,7 +104,7 @@ const STATUS_DOC_ID = 'current';
 const BOOSTS_COLLECTION = 'boosts';
 const ADMINS_COLLECTION = 'admins';
 
-const LOCAL_STORAGE_KEY = 'onlyme_demo_status_v1';
+const LOCAL_STORAGE_KEY = 'onlyme_demo_status_v2';
 const LOCAL_AUTH_KEY = 'onlyme_demo_admin_v1';
 const LOCAL_EVENT_NAME = 'onlyme-local-sync';
 const LOCAL_AUTH_EVENT = 'onlyme-local-auth';
@@ -124,15 +124,7 @@ export function createInitialDemoStatus(now = Date.now()) {
   return {
     currentlyDoing: 'กำลังพัฒนาแอป 💻',
     mood: '😊 อารมณ์ดี',
-    fullness: 78,
-    energy: 86,
-    lastUpdated: now - 14 * min,
     statusUpdatedAt: now - 14 * min,
-    isSleeping: false,
-    sleepStartedAt: null,
-    hasCaffeine: false,
-    caffeineUntil: null,
-    isFrozen: false,
     dailyBoosts: 0,
     boostDate: getTodayDateKey(now),
     timeline: [
@@ -175,34 +167,24 @@ function sanitizeTimeline(list, now = Date.now()) {
 
 function normalizeStatus(raw, now = Date.now()) {
   const base = createInitialDemoStatus(now);
-  const merged = { ...base, ...(raw || {}) };
+  const source = raw || {};
   const today = getTodayDateKey(now);
 
-  if (merged.boostDate !== today) {
-    merged.dailyBoosts = 0;
-    merged.boostDate = today;
-  }
+  const rawUpdatedAt =
+    source.statusUpdatedAt ?? source.lastUpdated ?? base.statusUpdatedAt;
 
-  merged.currentlyDoing = String(merged.currentlyDoing || base.currentlyDoing).trim().slice(0, 120) || base.currentlyDoing;
-  merged.mood = String(merged.mood || base.mood).trim().slice(0, 80) || base.mood;
-  merged.fullness = clampPercent(Number(merged.fullness));
-  merged.energy = clampPercent(Number(merged.energy));
-  merged.lastUpdated = Math.max(0, Math.trunc(Number(merged.lastUpdated) || now));
-  merged.statusUpdatedAt = Math.max(0, Math.trunc(Number(merged.statusUpdatedAt) || merged.lastUpdated));
-  merged.isSleeping = Boolean(merged.isSleeping);
-  merged.sleepStartedAt =
-    merged.sleepStartedAt != null && Number.isFinite(Number(merged.sleepStartedAt))
-      ? Math.max(0, Math.trunc(Number(merged.sleepStartedAt)))
-      : null;
-  merged.hasCaffeine = Boolean(merged.hasCaffeine);
-  merged.caffeineUntil =
-    merged.caffeineUntil != null && Number.isFinite(Number(merged.caffeineUntil))
-      ? Math.max(0, Math.trunc(Number(merged.caffeineUntil)))
-      : null;
-  merged.isFrozen = Boolean(merged.isFrozen);
-  merged.timeline = sanitizeTimeline(merged.timeline, now);
-
-  return merged;
+  return {
+    currentlyDoing:
+      String(source.currentlyDoing || base.currentlyDoing).trim().slice(0, 120) ||
+      base.currentlyDoing,
+    mood:
+      String(source.mood || base.mood).trim().slice(0, 80) || base.mood,
+    statusUpdatedAt: Math.max(0, Math.trunc(Number(rawUpdatedAt) || now)),
+    dailyBoosts:
+      source.boostDate === today ? Math.max(0, Math.trunc(Number(source.dailyBoosts) || 0)) : 0,
+    boostDate: today,
+    timeline: sanitizeTimeline(source.timeline ?? base.timeline, now),
+  };
 }
 
 function buildFirestoreStatusPayload(nextStatus) {
@@ -211,15 +193,7 @@ function buildFirestoreStatusPayload(nextStatus) {
   return {
     currentlyDoing: normalized.currentlyDoing,
     mood: normalized.mood,
-    fullness: normalized.fullness,
-    energy: normalized.energy,
-    lastUpdated: normalized.lastUpdated,
     statusUpdatedAt: normalized.statusUpdatedAt,
-    isSleeping: normalized.isSleeping,
-    sleepStartedAt: normalized.sleepStartedAt,
-    hasCaffeine: normalized.hasCaffeine,
-    caffeineUntil: normalized.caffeineUntil,
-    isFrozen: normalized.isFrozen,
     timeline: normalized.timeline,
     updatedAt: serverTimestamp(),
     updatedBy: auth?.currentUser?.uid || '',
@@ -260,7 +234,9 @@ export function subscribeStatus(onChange, onError) {
     const emitMerged = () => {
       const now = Date.now();
       const today = getTodayDateKey(now);
-      const base = latestStatusData ? normalizeStatus(latestStatusData, now) : createInitialDemoStatus(now);
+      const base = latestStatusData
+        ? normalizeStatus(latestStatusData, now)
+        : createInitialDemoStatus(now);
       onChange({
         ...base,
         dailyBoosts: latestBoostDate === today ? latestBoostCount : 0,

@@ -1,7 +1,5 @@
 /**
- * Phase 0: Dirty Dozen Security Rule Verification Spec for OnlyMe
- * Run against Firebase Local Emulator Suite (@firebase/rules-unit-testing)
- * when testing locally with `firebase emulators:start`.
+ * Dirty Dozen Security Rule Verification Spec for OnlyMe
  */
 
 export const DIRTY_DOZEN_CASES = [
@@ -10,7 +8,7 @@ export const DIRTY_DOZEN_CASES = [
     name: 'Unauthenticated status write',
     collection: 'status/current',
     auth: null,
-    payload: { currentlyDoing: 'hijacked', fullness: 100, energy: 100 },
+    payload: { currentlyDoing: 'hijacked', mood: 'hacked' },
     expected: 'PERMISSION_DENIED',
   },
   {
@@ -39,18 +37,18 @@ export const DIRTY_DOZEN_CASES = [
   },
   {
     id: 5,
-    name: 'Out-of-bounds stat value (fullness > 100)',
-    collection: 'status/current',
-    auth: { uid: 'admin-1', email: 'cc.yonq@gmail.com', email_verified: true },
-    payload: { fullness: 999, energy: -5 },
-    expected: 'PERMISSION_DENIED',
-  },
-  {
-    id: 6,
     name: 'Oversized string payload in currentlyDoing',
     collection: 'status/current',
     auth: { uid: 'admin-1', email: 'cc.yonq@gmail.com', email_verified: true },
     payload: { currentlyDoing: 'x'.repeat(500) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    name: 'Empty or oversized mood payload',
+    collection: 'status/current',
+    auth: { uid: 'admin-1', email: 'cc.yonq@gmail.com', email_verified: true },
+    payload: { mood: '' },
     expected: 'PERMISSION_DENIED',
   },
   {
@@ -80,7 +78,7 @@ export const DIRTY_DOZEN_CASES = [
   {
     id: 10,
     name: 'Boost counter jump / decrement attack',
-    collection: 'boosts/2026-11-28',
+    collection: 'boosts/2026-11-29',
     auth: null,
     payload: { count: 999999 },
     expected: 'PERMISSION_DENIED',
