@@ -70,7 +70,7 @@ export const BoostButton: React.FC<BoostButtonProps> = ({ count, onBoost }) => {
           }`}
           aria-hidden="true"
         />
-        <span className="whitespace-nowrap">ส่งกำลังใจ ❤️</span>
+        <span className="whitespace-nowrap">ส่งกำลังใจ</span>
         <span className="rounded-xl bg-white/[0.11] px-2.5 py-0.5 text-sm font-semibold tabular-nums text-[#ffe6e2]">
           ({count})
         </span>

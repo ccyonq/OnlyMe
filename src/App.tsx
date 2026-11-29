@@ -266,8 +266,6 @@ export default function App() {
         <main className="space-y-4">
           <StatusHeroCard status={status} now={now} />
 
-          <BoostButton count={status.dailyBoosts} onBoost={handleBoost} />
-
           <AnimatePresence>
             {isAdmin && (
               <div id="admin-panel-section">
@@ -293,6 +291,8 @@ export default function App() {
             onDeleteEvent={handleDeleteTimelineEvent}
             onClearAll={handleClearTimeline}
           />
+
+          <BoostButton count={status.dailyBoosts} onBoost={handleBoost} />
         </main>
 
         <Footer
