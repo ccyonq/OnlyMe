@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "OnlyMe — สถานะของฉัน",
+  "short_name": "OnlyMe",
+  "description": "ติดตามสถานะปัจจุบัน อารมณ์ ความอิ่ม พลังงาน และกิจกรรม 24 ชม. ล่าสุดแบบเรียลไทม์",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f121d",
+  "background_color": "#0b0d14",
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

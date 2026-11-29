@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#222742" />
+      <stop offset="100%" stop-color="#0f121d" />
+    </radialGradient>
+    <linearGradient id="moonGrad" x1="160" y1="110" x2="320" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb5a7" />
+      <stop offset="55%" stop-color="#fcd5ce" />
+      <stop offset="100%" stop-color="#d5c6ff" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGlow)" />
+  <path
+    d="M312 128c-66.8 18.2-116 79.4-116 152 0 72.6 49.2 133.8 116 152-20.4 7.6-42.6 11.8-65.8 11.8-98.3 0-178-79.7-178-178s79.7-178 178-178c23.2 0 45.4 4.2 65.8 11.8z"
+    fill="url(#moonGrad)"
+    transform="translate(36 -8)"
+  />
+  <path
+    d="M352 148l9 25 25 9-25 9-9 25-9-25-25-9 25-9 9-25z"
+    fill="#a8e6cf"
+  />
+  <circle cx="386" cy="238" r="7" fill="#a7d8ff" opacity="0.85" />
+</svg>

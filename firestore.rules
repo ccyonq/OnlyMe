@@ -1,0 +1,201 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'cc.yonq@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidTimelineList(listData) {
+      return listData is list &&
+        listData.size() <= 40 &&
+        (
+          listData.size() == 0 ||
+          (
+            listData[0] is map &&
+            listData[0].keys().hasAll(['id', 'timestamp', 'text', 'category']) &&
+            listData[0].keys().hasOnly(['id', 'timestamp', 'text', 'category']) &&
+            listData[0].id is string && listData[0].id.size() >= 1 && listData[0].id.size() <= 64 &&
+            listData[0].timestamp is int && listData[0].timestamp >= 0 &&
+            listData[0].text is string && listData[0].text.size() >= 1 && listData[0].text.size() <= 200 &&
+            listData[0].category in ['routine', 'food', 'energy', 'status', 'sleep', 'caffeine']
+          )
+        );
+    }
+
+    function isValidStatusProfile(data) {
+      return data.keys().hasAll([
+          'currentlyDoing',
+          'mood',
+          'fullness',
+          'energy',
+          'lastUpdated',
+          'statusUpdatedAt',
+          'isSleeping',
+          'hasCaffeine',
+          'isFrozen',
+          'timeline',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'currentlyDoing',
+          'mood',
+          'fullness',
+          'energy',
+          'lastUpdated',
+          'statusUpdatedAt',
+          'isSleeping',
+          'sleepStartedAt',
+          'hasCaffeine',
+          'caffeineUntil',
+          'isFrozen',
+          'timeline',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.currentlyDoing is string &&
+        data.currentlyDoing.size() >= 1 &&
+        data.currentlyDoing.size() <= 120 &&
+        data.mood is string &&
+        data.mood.size() >= 1 &&
+        data.mood.size() <= 80 &&
+        data.fullness is int && data.fullness >= 0 && data.fullness <= 100 &&
+        data.energy is int && data.energy >= 0 && data.energy <= 100 &&
+        data.lastUpdated is int && data.lastUpdated >= 0 &&
+        data.statusUpdatedAt is int && data.statusUpdatedAt >= 0 &&
+        data.isSleeping is bool &&
+        (!('sleepStartedAt' in data) || data.sleepStartedAt == null || (data.sleepStartedAt is int && data.sleepStartedAt >= 0)) &&
+        data.hasCaffeine is bool &&
+        (!('caffeineUntil' in data) || data.caffeineUntil == null || (data.caffeineUntil is int && data.caffeineUntil >= 0)) &&
+        data.isFrozen is bool &&
+        isValidTimelineList(data.timeline) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string &&
+        data.updatedBy.size() >= 1 &&
+        data.updatedBy.size() <= 128 &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidDailyBoostCreate(data, dateKey) {
+      return data.keys().hasAll(['dateKey', 'count', 'updatedAt']) &&
+        data.keys().hasOnly(['dateKey', 'count', 'updatedAt']) &&
+        data.dateKey is string &&
+        data.dateKey == dateKey &&
+        data.count is int &&
+        data.count == 1 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidDailyBoostUpdate(data, dateKey) {
+      return data.keys().hasAll(['dateKey', 'count', 'updatedAt']) &&
+        data.keys().hasOnly(['dateKey', 'count', 'updatedAt']) &&
+        data.dateKey is string &&
+        data.dateKey == dateKey &&
+        data.count is int &&
+        data.count >= 1 &&
+        data.count <= 1000000 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Health-check document for startup connection verification
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Public live status (single document /status/current)
+    match /status/{statusId} {
+      allow get: if isValidId(statusId) && statusId == 'current';
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        isValidId(statusId) &&
+        statusId == 'current' &&
+        isValidStatusProfile(incoming()) &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(statusId) &&
+        statusId == 'current' &&
+        isValidStatusProfile(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'currentlyDoing',
+          'mood',
+          'fullness',
+          'energy',
+          'lastUpdated',
+          'statusUpdatedAt',
+          'isSleeping',
+          'sleepStartedAt',
+          'hasCaffeine',
+          'caffeineUntil',
+          'isFrozen',
+          'timeline',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public daily heart boost counter (/boosts/YYYY-MM-DD)
+    match /boosts/{dateKey} {
+      allow get: if isValidDateKey(dateKey);
+      allow list: if false;
+      allow create: if isValidDateKey(dateKey) &&
+        isValidDailyBoostCreate(incoming(), dateKey);
+      allow update: if isValidDateKey(dateKey) &&
+        isValidDailyBoostUpdate(incoming(), dateKey) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['count', 'updatedAt']) &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().count == existing().count + 1;
+      allow delete: if false;
+    }
+
+    // Admin allowlist (strictly owner-readable, client write-protected)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}
