@@ -13,7 +13,12 @@ import {
   subscribeStatus,
 } from './firebase';
 import type { StatusDoc, TimelineCategory, TimelineEvent } from './types';
-import { clampPercent, computeLiveStats, filterLast24Hours } from './utils/statusMath';
+import {
+  clampPercent,
+  computeLiveStats,
+  filterLast24Hours,
+  isSleepingStatusText,
+} from './utils/statusMath';
 import { useVersionChecker } from './hooks/useVersionChecker';
 import { DemoBanner } from './components/DemoBanner';
 import { HeaderBar } from './components/HeaderBar';
@@ -293,17 +298,27 @@ export default function App() {
   };
 
   const handleUpdateStatusText = (nextStatus: string) => {
+    const nextSleeping = isSleepingStatusText(nextStatus);
     void commitUpdate(
       (curr, live, ts) => ({
         ...curr,
         currentlyDoing: nextStatus,
         fullness: live.fullness,
         energy: live.energy,
+        isSleeping: nextSleeping,
+        sleepStartedAt: nextSleeping
+          ? curr.isSleeping && curr.sleepStartedAt
+            ? curr.sleepStartedAt
+            : ts
+          : null,
+        hasCaffeine: nextSleeping ? false : curr.hasCaffeine,
+        caffeineUntil: nextSleeping ? null : curr.caffeineUntil,
+        isFrozen: nextSleeping ? false : curr.isFrozen,
         lastUpdated: ts,
         statusUpdatedAt: ts,
         timeline: appendEvent(curr.timeline, nextStatus, 'status', ts),
       }),
-      'อัปเดตสถานะเรียบร้อยแล้ว'
+      nextSleeping ? 'เปิดโหมดพักผ่อนและฟื้นฟูพลังงานแล้ว 💤' : 'อัปเดตสถานะเรียบร้อยแล้ว'
     );
   };
 

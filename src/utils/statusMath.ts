@@ -20,6 +20,12 @@ export function getTodayDateKey(now: number = Date.now()): string {
   return `${year}-${month}-${day}`;
 }
 
+export function isSleepingStatusText(text: string): boolean {
+  const trimmed = (text || '').trim();
+  if (!trimmed || trimmed.includes('ตื่นนอน')) return false;
+  return /นอนหลับ|เข้านอน|หลับอยู่/.test(trimmed) || trimmed === 'กำลังพักผ่อน 💤';
+}
+
 /**
  * คำนวณค่าความอิ่มและพลังงานแบบเรียลไทม์ฝั่ง Client (Zero-server cost)
  * - ความอิ่มลดลง -8% ต่อชั่วโมง (หยุดเมื่อแช่แข็ง)
@@ -32,6 +38,7 @@ export function computeLiveStats(doc: StatusDoc, now: number = Date.now()): Comp
 
   const isAutoFrozen = !doc.isFrozen && elapsedHours >= AUTO_FREEZE_HOURS;
   const isFrozenEffective = doc.isFrozen || isAutoFrozen;
+  const isSleepingEffective = doc.isSleeping || isSleepingStatusText(doc.currentlyDoing);
 
   const caffeineRemainingMs =
     doc.hasCaffeine && doc.caffeineUntil ? Math.max(0, doc.caffeineUntil - now) : 0;
@@ -44,7 +51,7 @@ export function computeLiveStats(doc: StatusDoc, now: number = Date.now()): Comp
     // Fullness decay: currentValue = lastValue - (decayRate * elapsedHours)
     currentFullness = clampPercent(doc.fullness - FULLNESS_DECAY_PER_HOUR * elapsedHours);
 
-    if (doc.isSleeping) {
+    if (isSleepingEffective) {
       // Sleep reverses energy decay into regeneration
       currentEnergy = clampPercent(doc.energy + SLEEP_ENERGY_REGEN_PER_HOUR * elapsedHours);
     } else if (doc.hasCaffeine && doc.caffeineUntil && doc.caffeineUntil > doc.lastUpdated) {
@@ -62,7 +69,7 @@ export function computeLiveStats(doc: StatusDoc, now: number = Date.now()): Comp
 
   const buffs: ActiveBuff[] = [];
 
-  if (doc.isSleeping) {
+  if (isSleepingEffective) {
     buffs.push({
       id: 'sleeping',
       label: '💤 อยู่ในนิทรา',
@@ -98,7 +105,7 @@ export function computeLiveStats(doc: StatusDoc, now: number = Date.now()): Comp
     });
   }
 
-  if (!doc.isSleeping) {
+  if (!isSleepingEffective) {
     if (currentEnergy < 30) {
       buffs.push({
         id: 'tired',
@@ -120,6 +127,7 @@ export function computeLiveStats(doc: StatusDoc, now: number = Date.now()): Comp
     elapsedHours,
     isFrozenEffective,
     isAutoFrozen,
+    isSleepingEffective,
     isCaffeineActive,
     caffeineRemainingMs,
     buffs,

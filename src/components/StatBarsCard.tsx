@@ -24,7 +24,7 @@ export const StatBarsCard: React.FC<StatBarsCardProps> = ({ status, computed, no
 
   const energyRateNote = computed.isFrozenEffective
     ? 'แช่แข็งชั่วคราว'
-    : status.isSleeping
+    : computed.isSleepingEffective
       ? 'ฟื้นฟู +12%/ชม.'
       : computed.isCaffeineActive
         ? 'หยุดลด (คาเฟอีน)'

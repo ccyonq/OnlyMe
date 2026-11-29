@@ -39,6 +39,7 @@ export interface ComputedStats {
   elapsedHours: number;
   isFrozenEffective: boolean;
   isAutoFrozen: boolean;
+  isSleepingEffective: boolean;
   isCaffeineActive: boolean;
   caffeineRemainingMs: number;
   buffs: ActiveBuff[];
