@@ -243,16 +243,6 @@ export default function App() {
     );
   };
 
-  const handleClearTimeline = () => {
-    void commitUpdate(
-      (curr) => ({
-        ...curr,
-        timeline: [],
-      }),
-      'ล้างประวัติ 24 ชั่วโมงล่าสุดเรียบร้อยแล้ว'
-    );
-  };
-
   return (
     <div className="onlyme-ambient-bg min-h-dvh w-full px-4 py-5 text-[#eef1f8]">
       <div className="mx-auto w-full max-w-[430px]">
@@ -289,7 +279,6 @@ export default function App() {
             events={recentTimeline}
             isAdmin={isAdmin}
             onDeleteEvent={handleDeleteTimelineEvent}
-            onClearAll={handleClearTimeline}
           />
 
           <BoostButton count={status.dailyBoosts} onBoost={handleBoost} />

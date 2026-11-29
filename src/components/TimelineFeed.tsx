@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, History, Trash2, X } from 'lucide-react';
+import { ChevronDown, History, X } from 'lucide-react';
 import type { TimelineCategory, TimelineEvent } from '../types';
 import { formatThaiClock } from '../utils/statusMath';
 
@@ -8,7 +8,6 @@ interface TimelineFeedProps {
   events: TimelineEvent[];
   isAdmin?: boolean;
   onDeleteEvent?: (eventId: string) => void;
-  onClearAll?: () => void;
 }
 
 const DOT_COLOR: Record<TimelineCategory, string> = {
@@ -42,21 +41,8 @@ export const TimelineFeed: React.FC<TimelineFeedProps> = ({
   events,
   isAdmin = false,
   onDeleteEvent,
-  onClearAll,
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
-  const [confirmClear, setConfirmClear] = useState(false);
-
-  useEffect(() => {
-    if (!isAdmin || events.length === 0) {
-      setConfirmClear(false);
-    }
-  }, [isAdmin, events.length]);
-
-  const handleConfirmClear = () => {
-    setConfirmClear(false);
-    onClearAll?.();
-  };
 
   return (
     <motion.section
@@ -66,49 +52,33 @@ export const TimelineFeed: React.FC<TimelineFeedProps> = ({
       aria-label="ประวัติ 24 ชั่วโมงล่าสุด"
       className="glass-surface rounded-3xl p-5"
     >
-      {/* Header with collapse toggle + admin clear button */}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setIsExpanded((prev) => !prev)}
-          aria-expanded={isExpanded}
-          aria-controls="timeline-history-content"
-          className="flex min-h-[40px] flex-1 items-center justify-between gap-2 rounded-2xl text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a7d8ff]"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <History className="h-4 w-4 shrink-0 text-[#a7d8ff]" aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-white truncate">
-              ประวัติ 24 ชั่วโมงล่าสุด
-            </h2>
-          </div>
+      {/* Header with collapse toggle */}
+      <button
+        type="button"
+        onClick={() => setIsExpanded((prev) => !prev)}
+        aria-expanded={isExpanded}
+        aria-controls="timeline-history-content"
+        className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-2xl text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a7d8ff]"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <History className="h-4 w-4 shrink-0 text-[#a7d8ff]" aria-hidden="true" />
+          <h2 className="font-display text-sm font-semibold text-white truncate">
+            ประวัติ 24 ชั่วโมงล่าสุด
+          </h2>
+        </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] tabular-nums text-[#7e88a3]">
-              {events.length} รายการ
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-[#8b95af] transition-transform duration-200 ${
-                isExpanded ? 'rotate-180' : 'rotate-0'
-              }`}
-              aria-hidden="true"
-            />
-          </div>
-        </button>
-
-        {isAdmin && events.length > 0 && onClearAll && !confirmClear && (
-          <button
-            type="button"
-            onClick={() => {
-              setIsExpanded(true);
-              setConfirmClear(true);
-            }}
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[#ffb5a7]/25 bg-[#ffb5a7]/[0.08] px-2.5 py-1 text-[11px] font-medium text-[#ffd4cb] transition-colors hover:bg-[#ffb5a7]/[0.16] active:scale-[0.97]"
-          >
-            <Trash2 className="h-3 w-3" aria-hidden="true" />
-            <span>ล้างประวัติ</span>
-          </button>
-        )}
-      </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] tabular-nums text-[#7e88a3]">
+            {events.length} รายการ
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 text-[#8b95af] transition-transform duration-200 ${
+              isExpanded ? 'rotate-180' : 'rotate-0'
+            }`}
+            aria-hidden="true"
+          />
+        </div>
+      </button>
 
       {/* Collapsible & Scrollable Body */}
       <AnimatePresence initial={false}>
@@ -122,37 +92,6 @@ export const TimelineFeed: React.FC<TimelineFeedProps> = ({
             className="overflow-hidden"
           >
             <div className="pt-4">
-              <AnimatePresence>
-                {isAdmin && confirmClear && events.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.16 }}
-                    className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-[#ffb5a7]/30 bg-[#ffb5a7]/[0.09] px-3.5 py-2.5"
-                  >
-                    <span className="text-xs font-medium text-[#ffe0da]">
-                      ล้างประวัติ 24 ชม. ทั้งหมด?
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmClear(false)}
-                        className="min-h-[34px] rounded-xl bg-white/[0.08] px-3 text-xs font-medium text-[#d5dced] transition-colors hover:bg-white/[0.14]"
-                      >
-                        ยกเลิก
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleConfirmClear}
-                        className="min-h-[34px] rounded-xl bg-[#ffb5a7] px-3 text-xs font-semibold text-[#1a1016] transition-opacity hover:opacity-90"
-                      >
-                        ยืนยันล้าง
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
 
               {events.length === 0 ? (
                 <div className="rounded-2xl bg-white/[0.025] px-4 py-6 text-center text-xs text-[#838da8]">
