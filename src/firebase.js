@@ -442,14 +442,22 @@ export async function loginAdmin(credentials = {}) {
     try {
       result = await signInWithPopup(auth, provider);
     } catch (error) {
-      const code = error && typeof error === 'object' ? error.code : '';
-      if (code === 'auth/popup-closed-by-user') {
+      const code = error && typeof error === 'object' ? String(error.code || '') : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         throw new Error('ยกเลิกการเข้าสู่ระบบด้วย Google');
       }
       if (code === 'auth/popup-blocked') {
         throw new Error('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
       }
-      throw new Error('ไม่สามารถเข้าสู่ระบบด้วย Google ได้ กรุณาลองใหม่');
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'โดเมนนี้';
+        throw new Error(
+          `โดเมน ${host} ยังไม่ได้รับอนุญาตใน Firebase (auth/unauthorized-domain) กรุณาเพิ่มใน Authentication → Settings → Authorized domains`
+        );
+      }
+      throw new Error(
+        `ไม่สามารถเข้าสู่ระบบด้วย Google ได้ (${code || 'unknown'})`
+      );
     }
 
     const allowed = await checkIsAdminUser(result.user);
