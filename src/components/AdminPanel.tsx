@@ -199,28 +199,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => onQuickDelta('fullness', 40, 'เติมมื้ออาหาร (+40% ความอิ่ม)')}
+            onClick={() => onQuickDelta('fullness', 40, 'กินข้าว 🍽️')}
             className="min-h-[44px] rounded-2xl border border-[#ffb5a7]/20 bg-[#ffb5a7]/[0.07] px-3 py-2 text-xs font-medium text-[#ffd8d0] transition-colors hover:bg-[#ffb5a7]/[0.14] active:scale-[0.98]"
           >
             +40% ความอิ่ม
           </button>
           <button
             type="button"
-            onClick={() => onQuickDelta('fullness', 15, 'กินขนมรองท้อง (+15% ความอิ่ม)')}
+            onClick={() => onQuickDelta('fullness', 15, 'กินขนม 🍪')}
             className="min-h-[44px] rounded-2xl border border-[#ffd6a5]/20 bg-[#ffd6a5]/[0.07] px-3 py-2 text-xs font-medium text-[#ffe8cc] transition-colors hover:bg-[#ffd6a5]/[0.14] active:scale-[0.98]"
           >
             +15% ขนม
           </button>
           <button
             type="button"
-            onClick={() => onQuickDelta('energy', 25, 'งีบพักเติมพลัง (+25% พลังงาน)')}
+            onClick={() => onQuickDelta('energy', 25, 'งีบพัก 😌')}
             className="min-h-[44px] rounded-2xl border border-[#a8e6cf]/20 bg-[#a8e6cf]/[0.07] px-3 py-2 text-xs font-medium text-[#cdf6e7] transition-colors hover:bg-[#a8e6cf]/[0.14] active:scale-[0.98]"
           >
             +25% พลังงาน
           </button>
           <button
             type="button"
-            onClick={() => onQuickDelta('energy', -15, 'ใช้พลังงานหนัก (-15% พลังงาน)')}
+            onClick={() => onQuickDelta('energy', -15, 'ใช้พลังงานหนัก 💪')}
             className="min-h-[44px] rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-[#c5cee3] transition-colors hover:bg-white/[0.09] active:scale-[0.98]"
           >
             -15% พลังงาน

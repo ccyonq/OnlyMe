@@ -21,15 +21,21 @@ const DOT_COLOR: Record<TimelineCategory, string> = {
 };
 
 function formatHistoryText(raw: string): string {
-  const trimmed = raw.trim();
-  const quotedMatch = trimmed.match(
+  let text = raw.trim();
+  const quotedMatch = text.match(
     /^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น)\s*"([\s\S]*)"$/
   );
   if (quotedMatch) {
-    return quotedMatch[1];
+    text = quotedMatch[1];
+  } else {
+    text = text
+      .replace(/^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น|ปรับค่าสถานะเป็น)\s*/u, '')
+      .trim();
   }
-  return trimmed
-    .replace(/^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น|ปรับค่าสถานะเป็น)\s*/u, '')
+
+  // Strip trailing parenthetical stat/duration notes like (+20% พลังงาน), (+40% ความอิ่ม), (คาเฟอีน 2 ชม.)
+  return text
+    .replace(/\s*\((?:[+-]?\d+%[^)]*|.*คาเฟอีน[^)]*|2\s*ชม\.|เริ่มฟื้นฟูพลังงานอัตโนมัติ)\)\s*$/u, '')
     .trim();
 }
 

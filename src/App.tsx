@@ -172,11 +172,6 @@ export default function App() {
         const baseEnergy = live.energy;
         const wakeBonus = sleptHours >= 0.5 ? 0 : 20;
         const nextEnergy = clampPercent(Math.max(baseEnergy + wakeBonus, sleptHours >= 6 ? 95 : baseEnergy));
-        const gained = Math.max(0, nextEnergy - curr.energy);
-        const logText =
-          gained > 0
-            ? `ตื่นนอน ☀️ (+${gained}% พลังงาน)`
-            : 'ตื่นนอน ☀️';
 
         return {
           ...curr,
@@ -189,7 +184,7 @@ export default function App() {
           isFrozen: false,
           lastUpdated: ts,
           statusUpdatedAt: ts,
-          timeline: appendEvent(curr.timeline, logText, 'routine', ts),
+          timeline: appendEvent(curr.timeline, 'ตื่นนอน ☀️', 'routine', ts),
         };
       },
       'อรุณสวัสดิ์! อัปเดตสถานะตื่นนอนแล้ว ☀️'
@@ -209,7 +204,7 @@ export default function App() {
           sleepStartedAt: null,
           lastUpdated: ts,
           statusUpdatedAt: ts,
-          timeline: appendEvent(curr.timeline, 'กินข้าวเที่ยง 🍜 (+40% ความอิ่ม)', 'food', ts),
+          timeline: appendEvent(curr.timeline, 'กินข้าวเที่ยง 🍜', 'food', ts),
         };
       },
       'บันทึกมื้อเที่ยงเรียบร้อย (+40% ความอิ่ม) 🍜'
@@ -229,7 +224,7 @@ export default function App() {
         lastUpdated: ts,
         timeline: appendEvent(
           curr.timeline,
-          'กินกาแฟ ☕ (คาเฟอีน 2 ชม.)',
+          'กินกาแฟ ☕',
           'caffeine',
           ts
         ),
@@ -371,7 +366,7 @@ export default function App() {
           lastUpdated: ts,
           timeline: appendEvent(
             curr.timeline,
-            nextActive ? 'ได้รับคาเฟอีน ☕ (2 ชม.)' : 'ปิดบัฟคาเฟอีน',
+            nextActive ? 'ได้รับคาเฟอีน ☕' : 'ปิดบัฟคาเฟอีน',
             'caffeine',
             ts
           ),
