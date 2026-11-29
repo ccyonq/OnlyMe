@@ -170,8 +170,8 @@ export default function App() {
         const gained = Math.max(0, nextEnergy - curr.energy);
         const logText =
           gained > 0
-            ? `ตื่นนอนแล้ว (+${gained}% พลังงาน)`
-            : 'ตื่นนอนแล้ว เริ่มต้นวันใหม่อย่างสดใส';
+            ? `ตื่นนอน ☀️ (+${gained}% พลังงาน)`
+            : 'ตื่นนอน ☀️';
 
         return {
           ...curr,
@@ -204,7 +204,7 @@ export default function App() {
           sleepStartedAt: null,
           lastUpdated: ts,
           statusUpdatedAt: ts,
-          timeline: appendEvent(curr.timeline, 'กินข้าวเที่ยงแล้ว (+40% ความอิ่ม)', 'food', ts),
+          timeline: appendEvent(curr.timeline, 'กินข้าวเที่ยง 🍜 (+40% ความอิ่ม)', 'food', ts),
         };
       },
       'บันทึกมื้อเที่ยงเรียบร้อย (+40% ความอิ่ม) 🍜'
@@ -224,7 +224,7 @@ export default function App() {
         lastUpdated: ts,
         timeline: appendEvent(
           curr.timeline,
-          'ดื่มกาแฟแล้ว (ได้รับคาเฟอีน • หยุดลดพลังงาน 2 ชม.)',
+          'กินกาแฟ ☕ (คาเฟอีน 2 ชม.)',
           'caffeine',
           ts
         ),
@@ -248,7 +248,7 @@ export default function App() {
         isFrozen: false,
         lastUpdated: ts,
         statusUpdatedAt: ts,
-        timeline: appendEvent(curr.timeline, 'เข้านอนแล้ว (เริ่มฟื้นฟูพลังงานอัตโนมัติ)', 'sleep', ts),
+        timeline: appendEvent(curr.timeline, 'เข้านอน 💤', 'sleep', ts),
       }),
       'เปิดโหมดเข้านอนแล้ว ฝันดีนะ 💤'
     );
@@ -283,7 +283,7 @@ export default function App() {
         lastUpdated: ts,
         timeline: appendEvent(
           curr.timeline,
-          `ปรับค่าสถานะเป็น ความอิ่ม ${clampPercent(fullness)}% · พลังงาน ${clampPercent(energy)}%`,
+          `ความอิ่ม ${clampPercent(fullness)}% · พลังงาน ${clampPercent(energy)}%`,
           'energy',
           ts
         ),
@@ -301,7 +301,7 @@ export default function App() {
         energy: live.energy,
         lastUpdated: ts,
         statusUpdatedAt: ts,
-        timeline: appendEvent(curr.timeline, `อัปเดตสถานะเป็น "${nextStatus}"`, 'status', ts),
+        timeline: appendEvent(curr.timeline, nextStatus, 'status', ts),
       }),
       'อัปเดตสถานะเรียบร้อยแล้ว'
     );
@@ -315,7 +315,7 @@ export default function App() {
         fullness: live.fullness,
         energy: live.energy,
         lastUpdated: ts,
-        timeline: appendEvent(curr.timeline, `เปลี่ยนอารมณ์เป็น "${nextMood}"`, 'status', ts),
+        timeline: appendEvent(curr.timeline, nextMood, 'status', ts),
       }),
       'อัปเดตอารมณ์เรียบร้อยแล้ว'
     );
@@ -333,7 +333,7 @@ export default function App() {
           lastUpdated: ts,
           timeline: appendEvent(
             curr.timeline,
-            nextFrozen ? 'เปิดระบบแช่แข็งสถานะชั่วคราว' : 'ยกเลิกการแช่แข็งสถานะแล้ว',
+            nextFrozen ? 'แช่แข็งสถานะ ❄️' : 'ยกเลิกแช่แข็งสถานะ',
             'status',
             ts
           ),
@@ -356,7 +356,7 @@ export default function App() {
           lastUpdated: ts,
           timeline: appendEvent(
             curr.timeline,
-            nextActive ? 'เปิดบัฟคาเฟอีน (หยุดลดพลังงาน 2 ชม.)' : 'ปิดบัฟคาเฟอีนแล้ว',
+            nextActive ? 'ได้รับคาเฟอีน ☕ (2 ชม.)' : 'ปิดบัฟคาเฟอีน',
             'caffeine',
             ts
           ),

@@ -20,6 +20,19 @@ const DOT_COLOR: Record<TimelineCategory, string> = {
   caffeine: 'bg-[#ffe5a5]',
 };
 
+function formatHistoryText(raw: string): string {
+  const trimmed = raw.trim();
+  const quotedMatch = trimmed.match(
+    /^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น)\s*"([\s\S]*)"$/
+  );
+  if (quotedMatch) {
+    return quotedMatch[1];
+  }
+  return trimmed
+    .replace(/^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น|ปรับค่าสถานะเป็น)\s*/u, '')
+    .trim();
+}
+
 export const TimelineFeed: React.FC<TimelineFeedProps> = ({
   events,
   isAdmin = false,
@@ -111,38 +124,41 @@ export const TimelineFeed: React.FC<TimelineFeedProps> = ({
         </div>
       ) : (
         <ol className="relative space-y-3 pl-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-white/[0.08]">
-          {events.map((event) => (
-            <li
-              key={event.id}
-              className="relative flex items-start justify-between gap-2 text-sm leading-relaxed"
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute -left-4 top-[8px] h-2.5 w-2.5 rounded-full ring-4 ring-[#131726] ${DOT_COLOR[event.category] || 'bg-[#a7d8ff]'}`}
-              />
-              <p className="min-w-0 flex-1 py-0.5 text-[13px] text-[#dce2f0]">
-                <time className="font-medium tabular-nums text-[#9ea9c4]">
-                  {formatThaiClock(event.timestamp)}
-                </time>
-                <span className="mx-1.5 text-white/25" aria-hidden="true">
-                  •
-                </span>
-                <span className="break-words">{event.text}</span>
-              </p>
+          {events.map((event) => {
+            const displayText = formatHistoryText(event.text);
+            return (
+              <li
+                key={event.id}
+                className="relative flex items-start justify-between gap-2 text-sm leading-relaxed"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-4 top-[8px] h-2.5 w-2.5 rounded-full ring-4 ring-[#131726] ${DOT_COLOR[event.category] || 'bg-[#a7d8ff]'}`}
+                />
+                <p className="min-w-0 flex-1 py-0.5 text-[13px] text-[#dce2f0]">
+                  <time className="font-medium tabular-nums text-[#9ea9c4]">
+                    {formatThaiClock(event.timestamp)}
+                  </time>
+                  <span className="mx-1.5 text-white/25" aria-hidden="true">
+                    •
+                  </span>
+                  <span className="break-words">{displayText}</span>
+                </p>
 
-              {isAdmin && onDeleteEvent && (
-                <button
-                  type="button"
-                  onClick={() => onDeleteEvent(event.id)}
-                  aria-label={`ลบรายการ: ${event.text}`}
-                  title="ลบรายการนี้"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#8b95af] transition-colors hover:bg-[#ffb5a7]/15 hover:text-[#ffb5a7] active:scale-[0.94]"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </li>
-          ))}
+                {isAdmin && onDeleteEvent && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteEvent(event.id)}
+                    aria-label={`ลบรายการ: ${displayText}`}
+                    title="ลบรายการนี้"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#8b95af] transition-colors hover:bg-[#ffb5a7]/15 hover:text-[#ffb5a7] active:scale-[0.94]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
     </motion.section>

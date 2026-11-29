@@ -139,19 +139,19 @@ export function createInitialDemoStatus(now = Date.now()) {
       {
         id: 'seed-1',
         timestamp: now - 14 * min,
-        text: 'อัปเดตสถานะเป็น "กำลังพัฒนาแอป 💻"',
+        text: 'กำลังพัฒนาแอป 💻',
         category: 'status',
       },
       {
         id: 'seed-2',
         timestamp: now - Math.round(2.4 * hour),
-        text: 'กินข้าวเที่ยงแล้ว (+40% ความอิ่ม)',
+        text: 'กินข้าวเที่ยง 🍜 (+40% ความอิ่ม)',
         category: 'food',
       },
       {
         id: 'seed-3',
         timestamp: now - Math.round(5.2 * hour),
-        text: 'ตื่นนอนแล้ว (+42% พลังงาน)',
+        text: 'ตื่นนอน ☀️ (+42% พลังงาน)',
         category: 'routine',
       },
     ],
