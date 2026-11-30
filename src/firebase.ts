@@ -5,13 +5,15 @@
  * ใช้ Google Login สำหรับยืนยันตัวตนผู้ดูแล และ Cloud Firestore สำหรับซิงก์สถานะเรียลไทม์
  */
 
-import { initializeApp, getApps } from 'firebase/app';
+import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   getAuth,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
+  type Auth,
+  type User,
 } from 'firebase/auth';
 import {
   doc,
@@ -22,37 +24,45 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { DEMO_PIN, TIMELINE_WINDOW_MS } from './constants';
+import type { StatusDoc, TimelineCategory, TimelineEvent } from './types';
 import { getTodayDateKey } from './utils/statusMath';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'cc.yonq@gmail.com';
 
-export const OperationType = {
-  CREATE: 'create',
-  UPDATE: 'update',
-  DELETE: 'delete',
-  LIST: 'list',
-  GET: 'get',
-  WRITE: 'write',
-};
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
 
-function hasValidFirebaseConfig(cfg) {
+interface FirebaseConfigShape {
+  apiKey?: string;
+  projectId?: string;
+  firestoreDatabaseId?: string;
+}
+
+function hasValidFirebaseConfig(cfg: FirebaseConfigShape | undefined): boolean {
   return (
     Boolean(cfg?.apiKey) &&
     Boolean(cfg?.projectId) &&
-    !String(cfg.apiKey).startsWith('YOUR_') &&
-    !String(cfg.projectId).startsWith('YOUR_') &&
-    String(cfg.projectId) !== 'remixed-project-id'
+    !String(cfg?.apiKey).startsWith('YOUR_') &&
+    !String(cfg?.projectId).startsWith('YOUR_') &&
+    String(cfg?.projectId) !== 'remixed-project-id'
   );
 }
 
 export const isFirebaseConfigured = hasValidFirebaseConfig(firebaseConfig);
 
-let app = null;
-export let auth = null;
-export let db = null;
+let app: FirebaseApp | null = null;
+export let auth: Auth | null = null;
+export let db: Firestore | null = null;
 
 if (isFirebaseConfigured) {
   app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
@@ -62,7 +72,11 @@ if (isFirebaseConfigured) {
   auth = getAuth(app);
 }
 
-export function handleFirestoreError(error, operationType, path) {
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -75,7 +89,7 @@ export function handleFirestoreError(error, operationType, path) {
         auth?.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
-        })) || [],
+        })) ?? [],
     },
     operationType,
     path,
@@ -84,7 +98,7 @@ export function handleFirestoreError(error, operationType, path) {
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+async function testConnection(): Promise<void> {
   if (!isFirebaseConfigured || !db) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -109,7 +123,7 @@ const LOCAL_AUTH_KEY = 'onlyme_demo_admin_v1';
 const LOCAL_EVENT_NAME = 'onlyme-local-sync';
 const LOCAL_AUTH_EVENT = 'onlyme-local-auth';
 
-const ALLOWED_CATEGORIES = new Set([
+const ALLOWED_CATEGORIES = new Set<TimelineCategory>([
   'routine',
   'food',
   'energy',
@@ -118,7 +132,7 @@ const ALLOWED_CATEGORIES = new Set([
   'caffeine',
 ]);
 
-export function createInitialDemoStatus(now = Date.now()) {
+export function createInitialDemoStatus(now: number = Date.now()): StatusDoc {
   const hour = 60 * 60 * 1000;
   const min = 60 * 1000;
   return {
@@ -150,35 +164,43 @@ export function createInitialDemoStatus(now = Date.now()) {
   };
 }
 
-function sanitizeTimeline(list, now = Date.now()) {
+function sanitizeTimeline(list: unknown, now: number = Date.now()): TimelineEvent[] {
   const cutoff = now - TIMELINE_WINDOW_MS;
   if (!Array.isArray(list)) return [];
   return list
-    .filter((item) => item && typeof item.timestamp === 'number' && item.timestamp >= cutoff)
-    .sort((a, b) => b.timestamp - a.timestamp)
+    .filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as Record<string, unknown>).timestamp === 'number' &&
+        ((item as Record<string, unknown>).timestamp as number) >= cutoff
+    )
+    .sort((a, b) => (b.timestamp as number) - (a.timestamp as number))
     .slice(0, 40)
-    .map((item, idx) => ({
-      id: String(item.id || `${Math.trunc(item.timestamp)}-${idx}`).slice(0, 64),
-      timestamp: Math.max(0, Math.trunc(item.timestamp)),
-      text: String(item.text || '').trim().slice(0, 200) || 'อัปเดตสถานะ',
-      category: ALLOWED_CATEGORIES.has(item.category) ? item.category : 'status',
-    }));
+    .map((item, idx) => {
+      const ts = Math.max(0, Math.trunc(item.timestamp as number));
+      const rawCat = item.category as TimelineCategory;
+      return {
+        id: String(item.id || `${ts}-${idx}`).slice(0, 64),
+        timestamp: ts,
+        text: String(item.text || '').trim().slice(0, 200) || 'อัปเดตสถานะ',
+        category: ALLOWED_CATEGORIES.has(rawCat) ? rawCat : 'status',
+      };
+    });
 }
 
-function normalizeStatus(raw, now = Date.now()) {
+function normalizeStatus(raw: unknown, now: number = Date.now()): StatusDoc {
   const base = createInitialDemoStatus(now);
-  const source = raw || {};
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const today = getTodayDateKey(now);
 
-  const rawUpdatedAt =
-    source.statusUpdatedAt ?? source.lastUpdated ?? base.statusUpdatedAt;
+  const rawUpdatedAt = source.statusUpdatedAt ?? source.lastUpdated ?? base.statusUpdatedAt;
 
   return {
     currentlyDoing:
       String(source.currentlyDoing || base.currentlyDoing).trim().slice(0, 120) ||
       base.currentlyDoing,
-    mood:
-      String(source.mood || base.mood).trim().slice(0, 80) || base.mood,
+    mood: String(source.mood || base.mood).trim().slice(0, 80) || base.mood,
     statusUpdatedAt: Math.max(0, Math.trunc(Number(rawUpdatedAt) || now)),
     dailyBoosts:
       source.boostDate === today ? Math.max(0, Math.trunc(Number(source.dailyBoosts) || 0)) : 0,
@@ -187,7 +209,7 @@ function normalizeStatus(raw, now = Date.now()) {
   };
 }
 
-function buildFirestoreStatusPayload(nextStatus) {
+function buildFirestoreStatusPayload(nextStatus: StatusDoc) {
   const now = Date.now();
   const normalized = normalizeStatus(nextStatus, now);
   return {
@@ -200,7 +222,7 @@ function buildFirestoreStatusPayload(nextStatus) {
   };
 }
 
-function readLocalStatus() {
+function readLocalStatus(): StatusDoc {
   try {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) {
@@ -214,20 +236,23 @@ function readLocalStatus() {
   }
 }
 
-function writeLocalStatus(nextStatus) {
+function writeLocalStatus(nextStatus: StatusDoc): StatusDoc {
   const normalized = normalizeStatus(nextStatus);
   try {
     window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(normalized));
   } catch {
     // Ignore storage restriction
   }
-  window.dispatchEvent(new CustomEvent(LOCAL_EVENT_NAME, { detail: normalized }));
+  window.dispatchEvent(new CustomEvent<StatusDoc>(LOCAL_EVENT_NAME, { detail: normalized }));
   return normalized;
 }
 
-export function subscribeStatus(onChange, onError) {
+export function subscribeStatus(
+  onChange: (status: StatusDoc) => void,
+  onError?: (error: Error) => void
+): () => void {
   if (isFirebaseConfigured && db) {
-    let latestStatusData = null;
+    let latestStatusData: Record<string, unknown> | null = null;
     let latestBoostCount = 0;
     let latestBoostDate = getTodayDateKey();
 
@@ -248,7 +273,7 @@ export function subscribeStatus(onChange, onError) {
     const unsubStatus = onSnapshot(
       doc(db, STATUS_COLLECTION, STATUS_DOC_ID),
       (snap) => {
-        latestStatusData = snap.exists() ? snap.data() : null;
+        latestStatusData = snap.exists() ? (snap.data() as Record<string, unknown>) : null;
         emitMerged();
       },
       (error) => {
@@ -287,10 +312,11 @@ export function subscribeStatus(onChange, onError) {
   // Local Demo Mode fallback
   onChange(readLocalStatus());
 
-  const handleCustom = (event) => {
-    onChange(normalizeStatus(event.detail));
+  const handleCustom = (event: Event) => {
+    const customEvent = event as CustomEvent<StatusDoc>;
+    onChange(normalizeStatus(customEvent.detail));
   };
-  const handleStorage = (event) => {
+  const handleStorage = (event: StorageEvent) => {
     if (event.key === LOCAL_STORAGE_KEY && event.newValue) {
       try {
         onChange(normalizeStatus(JSON.parse(event.newValue)));
@@ -309,7 +335,7 @@ export function subscribeStatus(onChange, onError) {
   };
 }
 
-export async function saveStatus(nextStatus) {
+export async function saveStatus(nextStatus: StatusDoc): Promise<StatusDoc> {
   const normalized = normalizeStatus(nextStatus);
   if (isFirebaseConfigured && db) {
     if (!auth?.currentUser) {
@@ -327,14 +353,14 @@ export async function saveStatus(nextStatus) {
   return writeLocalStatus(normalized);
 }
 
-export async function incrementDailyBoost(currentStatus) {
+export async function incrementDailyBoost(currentStatus: StatusDoc): Promise<number> {
   const today = getTodayDateKey();
 
   if (isFirebaseConfigured && db) {
     const boostPath = `${BOOSTS_COLLECTION}/${today}`;
     const boostRef = doc(db, BOOSTS_COLLECTION, today);
     try {
-      const nextCount = await runTransaction(db, async (tx) => {
+      return await runTransaction(db, async (tx) => {
         const snap = await tx.get(boostRef);
         if (!snap.exists()) {
           tx.set(boostRef, {
@@ -352,7 +378,6 @@ export async function incrementDailyBoost(currentStatus) {
         });
         return updatedCount;
       });
-      return nextCount;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, boostPath);
     }
@@ -360,7 +385,7 @@ export async function incrementDailyBoost(currentStatus) {
 
   const latest = readLocalStatus();
   const isSameDay = latest.boostDate === today || currentStatus?.boostDate === today;
-  const updated = {
+  const updated: StatusDoc = {
     ...latest,
     dailyBoosts: isSameDay ? (latest.dailyBoosts || 0) + 1 : 1,
     boostDate: today,
@@ -369,7 +394,7 @@ export async function incrementDailyBoost(currentStatus) {
   return updated.dailyBoosts;
 }
 
-async function checkIsAdminUser(user) {
+async function checkIsAdminUser(user: User | null): Promise<boolean> {
   if (!user) return false;
   if (user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL) {
     return true;
@@ -383,7 +408,7 @@ async function checkIsAdminUser(user) {
   }
 }
 
-export function subscribeAuth(onAuthChange) {
+export function subscribeAuth(onAuthChange: (isAdmin: boolean) => void): () => void {
   if (isFirebaseConfigured && auth) {
     return onAuthStateChanged(auth, async (user) => {
       if (!user) {
@@ -410,7 +435,7 @@ export function subscribeAuth(onAuthChange) {
   return () => window.removeEventListener(LOCAL_AUTH_EVENT, handleLocalAuth);
 }
 
-export async function loginAdmin(credentials = {}) {
+export async function loginAdmin(credentials: { pin?: string } = {}): Promise<boolean> {
   if (isFirebaseConfigured && auth) {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -418,7 +443,10 @@ export async function loginAdmin(credentials = {}) {
     try {
       result = await signInWithPopup(auth, provider);
     } catch (error) {
-      const code = error && typeof error === 'object' ? String(error.code || '') : '';
+      const code =
+        error && typeof error === 'object' && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         throw new Error('ยกเลิกการเข้าสู่ระบบด้วย Google');
       }
@@ -431,9 +459,7 @@ export async function loginAdmin(credentials = {}) {
           `โดเมน ${host} ยังไม่ได้รับอนุญาตใน Firebase (auth/unauthorized-domain) กรุณาเพิ่มใน Authentication → Settings → Authorized domains`
         );
       }
-      throw new Error(
-        `ไม่สามารถเข้าสู่ระบบด้วย Google ได้ (${code || 'unknown'})`
-      );
+      throw new Error(`ไม่สามารถเข้าสู่ระบบด้วย Google ได้ (${code || 'unknown'})`);
     }
 
     const allowed = await checkIsAdminUser(result.user);
@@ -457,7 +483,7 @@ export async function loginAdmin(credentials = {}) {
   return true;
 }
 
-export async function logoutAdmin() {
+export async function logoutAdmin(): Promise<void> {
   if (isFirebaseConfigured && auth) {
     await signOut(auth);
     return;
@@ -471,7 +497,7 @@ export async function logoutAdmin() {
   window.dispatchEvent(new Event(LOCAL_AUTH_EVENT));
 }
 
-export function resetDemoData() {
+export function resetDemoData(): StatusDoc | null {
   if (isFirebaseConfigured) return null;
   const fresh = createInitialDemoStatus();
   return writeLocalStatus(fresh);

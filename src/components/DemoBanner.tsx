@@ -13,26 +13,29 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({ visible, onDismiss }) =>
   return (
     <div
       role="status"
-      className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-[#ffd6a5]/20 bg-[#ffd6a5]/[0.07] px-3.5 py-2.5 text-xs text-[#fde4c8] backdrop-blur-md"
+      className="border-b border-[#3E4042] bg-[#1F242D] px-4 py-2 text-xs text-[#D0D8E8]"
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <Info className="h-4 w-4 shrink-0 text-[#ffd6a5]" aria-hidden="true" />
-        <p className="leading-relaxed">
-          <span className="font-semibold text-[#ffe8cc]">โหมดทดลองใช้ (Local Demo)</span>
-          <span className="mx-1.5 text-white/30">·</span>
-          <span className="text-[#e7d7c5]">
-            รหัสผู้ดูแลคือ <strong className="font-semibold tabular-nums text-white">{DEMO_PIN}</strong>
-          </span>
-        </p>
+      <div className="mx-auto flex max-w-[980px] items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <Info className="h-4 w-4 shrink-0 text-[#4599FF]" aria-hidden="true" />
+          <p className="truncate">
+            <span className="font-semibold text-[#E4E6EB]">โหมดทดลองใช้</span>
+            <span className="mx-1.5 text-[#8A8D91]">·</span>
+            <span>
+              รหัสผู้ดูแลคือ <strong className="font-semibold tabular-nums text-white">{DEMO_PIN}</strong>
+            </span>
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="ปิดแถบแจ้งเตือนโหมดทดลอง"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#B0B3B8] transition-colors hover:bg-[#3A3B3C] hover:text-white"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="ปิดแถบแจ้งเตือนโหมดทดลอง"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#fde4c8]/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd6a5]"
-      >
-        <X className="h-4 w-4" />
-      </button>
     </div>
   );
 };

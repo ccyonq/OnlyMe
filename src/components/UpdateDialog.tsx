@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RefreshCw, Sparkles, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { APP_VERSION } from '../constants';
 import type { VersionInfo } from '../types';
 
@@ -27,28 +27,23 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="update-dialog-title"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-4"
         >
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="glass-surface w-full max-w-[380px] rounded-3xl border-[#a8e6cf]/25 p-6"
+            exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full max-w-[400px] overflow-hidden rounded-lg border border-[#3E4042] bg-[#242526] shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#a8e6cf]/16 text-[#a8e6cf]">
-                  <Sparkles className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 id="update-dialog-title" className="font-display text-base font-semibold text-white">
-                    มีเวอร์ชันใหม่! อัปเดตเลย
-                  </h2>
-                  <p className="text-xs text-[#98a3bd] tabular-nums">
-                    v{APP_VERSION} → v{update.version}
-                  </p>
-                </div>
+            <div className="flex items-center justify-between gap-3 border-b border-[#3E4042] px-5 py-4">
+              <div>
+                <h2 id="update-dialog-title" className="font-display text-base font-bold text-[#E4E6EB]">
+                  มีเวอร์ชันใหม่พร้อมอัปเดต
+                </h2>
+                <p className="text-xs text-[#B0B3B8] tabular-nums">
+                  v{APP_VERSION} → v{update.version}
+                </p>
               </div>
 
               <button
@@ -56,40 +51,42 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
                 onClick={onDismiss}
                 disabled={isUpdating}
                 aria-label="ปิดหน้าต่างแจ้งเตือนอัปเดต"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#8d98b3] hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#3A3B3C] text-[#B0B3B8] transition-colors hover:bg-[#4E4F50] hover:text-[#E4E6EB]"
               >
                 <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
-            {update.notes && (
-              <div className="mt-4 rounded-2xl bg-white/[0.04] px-4 py-3 text-xs leading-relaxed text-[#d4dced]">
-                <span className="mb-1 block font-medium text-[#a8e6cf]">สิ่งใหม่ในเวอร์ชันนี้</span>
-                <p>{update.notes}</p>
-              </div>
-            )}
+            <div className="p-5">
+              {update.notes && (
+                <div className="mb-4 rounded-md border border-[#3E4042] bg-[#18191A] px-3.5 py-3 text-xs leading-relaxed text-[#E4E6EB]">
+                  <span className="mb-1 block font-semibold text-[#4599FF]">สิ่งใหม่ในเวอร์ชันนี้</span>
+                  <p className="text-[#B0B3B8]">{update.notes}</p>
+                </div>
+              )}
 
-            <div className="mt-5 flex gap-2.5">
-              <button
-                type="button"
-                onClick={onDismiss}
-                disabled={isUpdating}
-                className="min-h-[46px] flex-1 rounded-2xl border border-white/10 bg-white/[0.04] text-sm font-medium text-[#c5cee3] transition-colors hover:bg-white/[0.09]"
-              >
-                ภายหลัง
-              </button>
-              <button
-                type="button"
-                onClick={onApply}
-                disabled={isUpdating}
-                className="inline-flex min-h-[46px] flex-[1.5] items-center justify-center gap-2 rounded-2xl bg-[#a8e6cf] font-display text-sm font-semibold text-[#0d151b] transition-opacity hover:opacity-95 disabled:opacity-70"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${isUpdating ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>{isUpdating ? 'กำลังอัปเดต...' : 'อัปเดตเลย'}</span>
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  disabled={isUpdating}
+                  className="min-h-[42px] flex-1 rounded-md bg-[#3A3B3C] text-sm font-medium text-[#E4E6EB] transition-colors hover:bg-[#4E4F50]"
+                >
+                  ภายหลัง
+                </button>
+                <button
+                  type="button"
+                  onClick={onApply}
+                  disabled={isUpdating}
+                  className="inline-flex min-h-[42px] flex-[1.4] items-center justify-center gap-2 rounded-md bg-[#2374E1] text-sm font-semibold text-white transition-colors hover:bg-[#1B66C9] disabled:opacity-70"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${isUpdating ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{isUpdating ? 'กำลังอัปเดต...' : 'อัปเดตเลย'}</span>
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>
