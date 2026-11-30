@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onlyme-pwa-v2.0.0';
+const CACHE_NAME = 'onlyme-pwa-v1.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',

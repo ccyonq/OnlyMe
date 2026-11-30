@@ -1,12 +1,4 @@
-export type TimelineCategory =
-  | 'routine'
-  | 'food'
-  | 'energy'
-  | 'status'
-  | 'sleep'
-  | 'caffeine';
-
-export type FeedFilter = 'all' | 'status' | 'routine' | 'food';
+export type TimelineCategory = 'routine' | 'food' | 'energy' | 'status' | 'sleep' | 'caffeine';
 
 export interface TimelineEvent {
   id: string;

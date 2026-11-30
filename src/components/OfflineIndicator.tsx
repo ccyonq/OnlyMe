@@ -11,10 +11,10 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-md border border-[#3E4042] bg-[#242526] px-4 py-2.5 text-xs font-medium text-[#E4E6EB] shadow-xl whitespace-nowrap"
+      className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#ffb5a7]/30 bg-[#18141e]/95 px-4 py-2.5 text-xs font-medium text-[#ffd6ce] shadow-xl backdrop-blur-md whitespace-nowrap"
     >
-      <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#F3425F]" aria-hidden="true" />
-      <span>โหมดออฟไลน์ · แสดงข้อมูลล่าสุดที่บันทึกไว้</span>
+      <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#ffb5a7]" aria-hidden="true" />
+      <span>โหมดออฟไลน์ — แสดงข้อมูลล่าสุดที่บันทึกไว้</span>
     </div>
   );
 };
