@@ -42,8 +42,11 @@ function appendEvent(
 }
 
 export default function App() {
-  const [status, setStatus] = useState<StatusDoc>(() => createInitialDemoStatus());
+  const [status, setStatus] = useState<StatusDoc | null>(() =>
+    isFirebaseConfigured ? null : createInitialDemoStatus()
+  );
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isAuthReady, setIsAuthReady] = useState(!isFirebaseConfigured);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showDemoBanner, setShowDemoBanner] = useState(!isFirebaseConfigured);
   const [now, setNow] = useState(() => Date.now());
@@ -71,6 +74,7 @@ export default function App() {
   useEffect(() => {
     const unsub = subscribeAuth((loggedIn) => {
       setIsAdmin(loggedIn);
+      setIsAuthReady(true);
     });
     return unsub;
   }, []);
@@ -94,8 +98,8 @@ export default function App() {
   }, [toast]);
 
   const recentTimeline = useMemo(
-    () => filterLast24Hours(status.timeline, now),
-    [status.timeline, now]
+    () => (status ? filterLast24Hours(status.timeline, now) : []),
+    [status, now]
   );
 
   const commitUpdate = useCallback(
@@ -103,6 +107,7 @@ export default function App() {
       updater: (current: StatusDoc, timestamp: number) => StatusDoc,
       feedback?: string
     ) => {
+      if (!status) return;
       const timestamp = Date.now();
       const next = updater(status, timestamp);
       setNow(timestamp);
@@ -119,6 +124,7 @@ export default function App() {
 
   // Public action: Send Boost
   const handleBoost = useCallback(async () => {
+    if (!status) return;
     try {
       await incrementDailyBoost(status);
       showToast('ส่งกำลังใจเรียบร้อยแล้ว ขอบคุณนะ ❤️');
@@ -256,12 +262,25 @@ export default function App() {
     );
   };
 
-  const isMaintenanceMode = Boolean(status.isMaintenance);
+  const isInitialLoading = !status || !isAuthReady;
+  const isMaintenanceMode = Boolean(status?.isMaintenance);
 
   return (
     <div className="onlyme-ambient-bg min-h-dvh w-full px-4 py-5 text-[#eef1f8]">
       <div className="mx-auto w-full max-w-[430px]">
-        {isMaintenanceMode && !isAdmin ? (
+        {isInitialLoading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex min-h-[calc(100dvh-2.5rem)] flex-col items-center justify-center gap-3 text-center"
+          >
+            <div
+              aria-hidden="true"
+              className="h-7 w-7 animate-spin rounded-full border-2 border-white/15 border-t-[#d5c6ff]"
+            />
+            <span className="text-xs font-medium text-[#8f9ab4]">กำลังโหลด...</span>
+          </div>
+        ) : isMaintenanceMode && !isAdmin ? (
           <MaintenanceScreen isAdmin={false} onOpenAuth={handleHeaderAuthClick} />
         ) : (
           <>

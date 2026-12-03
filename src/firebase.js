@@ -230,11 +230,13 @@ function writeLocalStatus(nextStatus) {
 
 export function subscribeStatus(onChange, onError) {
   if (isFirebaseConfigured && db) {
+    let hasStatusSnapshot = false;
     let latestStatusData = null;
     let latestBoostCount = 0;
     let latestBoostDate = getTodayDateKey();
 
     const emitMerged = () => {
+      if (!hasStatusSnapshot) return;
       const now = Date.now();
       const today = getTodayDateKey(now);
       const base = latestStatusData
@@ -251,6 +253,7 @@ export function subscribeStatus(onChange, onError) {
     const unsubStatus = onSnapshot(
       doc(db, STATUS_COLLECTION, STATUS_DOC_ID),
       (snap) => {
+        hasStatusSnapshot = true;
         latestStatusData = snap.exists() ? snap.data() : null;
         emitMerged();
       },
