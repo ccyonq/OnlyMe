@@ -8,6 +8,7 @@ import {
   Send,
   Sun,
   Utensils,
+  Wrench,
 } from 'lucide-react';
 import { PRESET_MOODS, PRESET_STATUSES } from '../constants';
 import type { StatusDoc } from '../types';
@@ -21,6 +22,7 @@ interface AdminPanelProps {
   onRoutineSleep: () => void;
   onUpdateStatusText: (nextStatus: string) => void;
   onUpdateMood: (nextMood: string) => void;
+  onToggleMaintenance: (enabled: boolean) => void;
   onResetDemo?: () => void;
   onLogout: () => void;
 }
@@ -34,9 +36,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onRoutineSleep,
   onUpdateStatusText,
   onUpdateMood,
+  onToggleMaintenance,
   onResetDemo,
   onLogout,
 }) => {
+  const isMaintenance = Boolean(status.isMaintenance);
   const [customStatus, setCustomStatus] = useState('');
   const [customMood, setCustomMood] = useState('');
 
@@ -83,6 +87,66 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           <span>ออกจากระบบ</span>
+        </button>
+      </div>
+
+      {/* Maintenance Mode Toggle ("กำลังปรับปรุง") */}
+      <div
+        className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition-colors ${
+          isMaintenance
+            ? 'border-[#ffd6a5]/35 bg-[#ffd6a5]/[0.10]'
+            : 'border-white/[0.08] bg-white/[0.03]'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+              isMaintenance
+                ? 'border-[#ffd6a5]/35 bg-[#ffd6a5]/15 text-[#ffd6a5]'
+                : 'border-white/[0.08] bg-white/[0.04] text-[#9ea9c4]'
+            }`}
+          >
+            <Wrench className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <span className="block font-display text-sm font-semibold text-white">
+              กำลังปรับปรุง
+            </span>
+            <span className="block text-xs text-[#9ea9c4] truncate">
+              {isMaintenance
+                ? 'เปิดอยู่ · ซ่อนเนื้อหาอื่นทั้งหมด'
+                : 'ปิดอยู่ · แสดงหน้าเว็บปกติ'}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isMaintenance}
+          aria-label="สลับโหมดกำลังปรับปรุง"
+          onClick={() => onToggleMaintenance(!isMaintenance)}
+          className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd6a5] ${
+            isMaintenance
+              ? 'border-[#ffd6a5]/45 bg-[#ffd6a5] text-[#1a140b]'
+              : 'border-white/12 bg-white/[0.06] text-[#cbd3e6] hover:bg-white/[0.11] hover:text-white'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+              isMaintenance ? 'bg-[#1a140b]/25' : 'bg-white/15'
+            }`}
+          >
+            <span
+              className={`inline-block h-3 w-3 rounded-full transition-transform duration-150 ${
+                isMaintenance
+                  ? 'translate-x-3.5 bg-[#1a140b]'
+                  : 'translate-x-0.5 bg-[#cbd3e6]'
+              }`}
+            />
+          </span>
+          <span className="whitespace-nowrap">{isMaintenance ? 'เปิด' : 'ปิด'}</span>
         </button>
       </div>
 

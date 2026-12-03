@@ -35,6 +35,10 @@
           "minLength": 1,
           "maxLength": 128,
           "description": "UID of the authenticated admin who updated this status."
+        },
+        "isMaintenance": {
+          "type": "boolean",
+          "description": "When true, hides public status content and shows the under-construction screen."
         }
       },
       "required": [

@@ -14,6 +14,7 @@ export interface StatusDoc {
   dailyBoosts: number;
   boostDate: string; // YYYY-MM-DD (local)
   timeline: TimelineEvent[];
+  isMaintenance?: boolean;
 }
 
 export interface VersionInfo {

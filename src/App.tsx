@@ -24,6 +24,7 @@ import { AdminLoginModal } from './components/AdminLoginModal';
 import { UpdateDialog } from './components/UpdateDialog';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { Footer } from './components/Footer';
+import { MaintenanceScreen } from './components/MaintenanceScreen';
 
 function appendEvent(
   existing: TimelineEvent[],
@@ -243,53 +244,84 @@ export default function App() {
     );
   };
 
+  const handleToggleMaintenance = (enabled: boolean) => {
+    void commitUpdate(
+      (curr) => ({
+        ...curr,
+        isMaintenance: enabled,
+      }),
+      enabled
+        ? 'เปิดโหมดกำลังปรับปรุงแล้ว'
+        : 'ปิดโหมดกำลังปรับปรุงแล้ว หน้าเว็บกลับมาแสดงปกติ'
+    );
+  };
+
+  const isMaintenanceMode = Boolean(status.isMaintenance);
+
   return (
     <div className="onlyme-ambient-bg min-h-dvh w-full px-4 py-5 text-[#eef1f8]">
       <div className="mx-auto w-full max-w-[430px]">
-        <DemoBanner
-          visible={!isFirebaseConfigured && showDemoBanner}
-          onDismiss={() => setShowDemoBanner(false)}
-        />
+        {isMaintenanceMode && !isAdmin ? (
+          <MaintenanceScreen isAdmin={false} onOpenAuth={handleHeaderAuthClick} />
+        ) : (
+          <>
+            <DemoBanner
+              visible={!isFirebaseConfigured && showDemoBanner}
+              onDismiss={() => setShowDemoBanner(false)}
+            />
 
-        <HeaderBar isAdmin={isAdmin} onOpenAuth={handleHeaderAuthClick} />
+            <HeaderBar isAdmin={isAdmin} onOpenAuth={handleHeaderAuthClick} />
 
-        <main className="space-y-4">
-          <StatusHeroCard status={status} now={now} />
+            <main className="space-y-4">
+              {isMaintenanceMode ? (
+                <MaintenanceScreen isAdmin />
+              ) : (
+                <StatusHeroCard status={status} now={now} />
+              )}
 
-          <AnimatePresence>
-            {isAdmin && (
-              <div id="admin-panel-section">
-                <AdminPanel
-                  status={status}
-                  isDemoMode={!isFirebaseConfigured}
-                  onRoutineWakeUp={handleRoutineWakeUp}
-                  onRoutineLunch={handleRoutineLunch}
-                  onRoutineCoffee={handleRoutineCoffee}
-                  onRoutineSleep={handleRoutineSleep}
-                  onUpdateStatusText={handleUpdateStatusText}
-                  onUpdateMood={handleUpdateMood}
-                  onResetDemo={handleResetDemo}
-                  onLogout={handleLogout}
-                />
-              </div>
+              <AnimatePresence>
+                {isAdmin && (
+                  <div id="admin-panel-section">
+                    <AdminPanel
+                      status={status}
+                      isDemoMode={!isFirebaseConfigured}
+                      onRoutineWakeUp={handleRoutineWakeUp}
+                      onRoutineLunch={handleRoutineLunch}
+                      onRoutineCoffee={handleRoutineCoffee}
+                      onRoutineSleep={handleRoutineSleep}
+                      onUpdateStatusText={handleUpdateStatusText}
+                      onUpdateMood={handleUpdateMood}
+                      onToggleMaintenance={handleToggleMaintenance}
+                      onResetDemo={handleResetDemo}
+                      onLogout={handleLogout}
+                    />
+                  </div>
+                )}
+              </AnimatePresence>
+
+              {!isMaintenanceMode && (
+                <>
+                  <TimelineFeed
+                    events={recentTimeline}
+                    isAdmin={isAdmin}
+                    onDeleteEvent={handleDeleteTimelineEvent}
+                  />
+
+                  <BoostButton count={status.dailyBoosts} onBoost={handleBoost} />
+                </>
+              )}
+            </main>
+
+            {!isMaintenanceMode && (
+              <Footer
+                isFirebaseMode={isFirebaseConfigured}
+                isCheckingUpdate={isChecking}
+                updateMessage={checkMessage}
+                onCheckUpdate={() => void checkForUpdate(true)}
+              />
             )}
-          </AnimatePresence>
-
-          <TimelineFeed
-            events={recentTimeline}
-            isAdmin={isAdmin}
-            onDeleteEvent={handleDeleteTimelineEvent}
-          />
-
-          <BoostButton count={status.dailyBoosts} onBoost={handleBoost} />
-        </main>
-
-        <Footer
-          isFirebaseMode={isFirebaseConfigured}
-          isCheckingUpdate={isChecking}
-          updateMessage={checkMessage}
-          onCheckUpdate={() => void checkForUpdate(true)}
-        />
+          </>
+        )}
       </div>
 
       {/* Subtle Thai action toast */}

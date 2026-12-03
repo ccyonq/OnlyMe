@@ -74,7 +74,8 @@ service cloud.firestore {
           'statusUpdatedAt',
           'timeline',
           'updatedAt',
-          'updatedBy'
+          'updatedBy',
+          'isMaintenance'
         ]) &&
         data.currentlyDoing is string &&
         data.currentlyDoing.size() >= 1 &&
@@ -83,6 +84,7 @@ service cloud.firestore {
         data.mood.size() >= 1 &&
         data.mood.size() <= 80 &&
         data.statusUpdatedAt is int && data.statusUpdatedAt >= 0 &&
+        (!('isMaintenance' in data) || data.isMaintenance is bool) &&
         isValidTimelineList(data.timeline) &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time &&
@@ -144,6 +146,7 @@ service cloud.firestore {
           'timeline',
           'updatedAt',
           'updatedBy',
+          'isMaintenance',
           'fullness',
           'energy',
           'lastUpdated',

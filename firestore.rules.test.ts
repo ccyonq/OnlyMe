@@ -99,4 +99,12 @@ export const DIRTY_DOZEN_CASES = [
     payload: { email: 'attacker@example.com' },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    id: 13,
+    name: 'Invalid non-boolean isMaintenance value poisoning',
+    collection: 'status/current',
+    auth: { uid: 'admin-1', email: 'cc.yonq@gmail.com', email_verified: true },
+    payload: { isMaintenance: 'true' },
+    expected: 'PERMISSION_DENIED',
+  },
 ] as const;

@@ -127,6 +127,7 @@ export function createInitialDemoStatus(now = Date.now()) {
     statusUpdatedAt: now - 14 * min,
     dailyBoosts: 0,
     boostDate: getTodayDateKey(now),
+    isMaintenance: false,
     timeline: [
       {
         id: 'seed-1',
@@ -183,6 +184,7 @@ function normalizeStatus(raw, now = Date.now()) {
     dailyBoosts:
       source.boostDate === today ? Math.max(0, Math.trunc(Number(source.dailyBoosts) || 0)) : 0,
     boostDate: today,
+    isMaintenance: Boolean(source.isMaintenance),
     timeline: sanitizeTimeline(source.timeline ?? base.timeline, now),
   };
 }
@@ -194,6 +196,7 @@ function buildFirestoreStatusPayload(nextStatus) {
     currentlyDoing: normalized.currentlyDoing,
     mood: normalized.mood,
     statusUpdatedAt: normalized.statusUpdatedAt,
+    isMaintenance: Boolean(normalized.isMaintenance),
     timeline: normalized.timeline,
     updatedAt: serverTimestamp(),
     updatedBy: auth?.currentUser?.uid || '',

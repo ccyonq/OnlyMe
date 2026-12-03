@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. **Admin-Only Status Mutation**: Only the verified admin (`cc.yonq@gmail.com` with `email_verified == true` or an entry in `/admins/{uid}`) may create or update `/status/current`. Public visitors may read (`get`) `/status/current`, never `list`, `create`, `update`, or `delete`.
-2. **Bounded Strings & Timeline**: `currentlyDoing` must be 1–120 chars, `mood` must be 1–80 chars, `statusUpdatedAt` must be a non-negative integer, and `timeline` must be a list with at most 40 entries.
+2. **Bounded Strings & Timeline**: `currentlyDoing` must be 1–120 chars, `mood` must be 1–80 chars, `statusUpdatedAt` must be a non-negative integer, `isMaintenance` (when present) must be a boolean, and `timeline` must be a list with at most 40 entries.
 3. **Server Timestamp Integrity**: Every write to `/status/{statusId}` and `/boosts/{dateKey}` must set `updatedAt == request.time`.
 4. **Atomic Daily Boost Increment**: Public visitors may only initialize today's `/boosts/{dateKey}` document with `count == 1` and `dateKey == dateKey` (`YYYY-MM-DD`), or increment `count` by exactly `+1` (`incoming.count == existing.count + 1`).
 5. **No Client Admin Self-Registration**: `/admins/{userId}` cannot be created, updated, or deleted from the client SDK, and cannot be blanket-listed.

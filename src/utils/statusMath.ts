@@ -1,5 +1,5 @@
 import { TIMELINE_WINDOW_MS } from '../constants';
-import type { TimelineEvent } from '../types';
+import type { FeedFilter, TimelineEvent } from '../types';
 
 export function getTodayDateKey(now: number = Date.now()): string {
   const d = new Date(now);
@@ -29,11 +29,51 @@ export function formatThaiClock(timestamp: number): string {
   return `${hh}:${mm} น.`;
 }
 
-export function filterLast24Hours(events: TimelineEvent[], now: number = Date.now()): TimelineEvent[] {
+export function filterLast24Hours(
+  events: TimelineEvent[],
+  now: number = Date.now()
+): TimelineEvent[] {
   const cutoff = now - TIMELINE_WINDOW_MS;
   return [...events]
     .filter((ev) => ev && typeof ev.timestamp === 'number' && ev.timestamp >= cutoff)
     .sort((a, b) => b.timestamp - a.timestamp);
+}
+
+export function filterTimelineByTab(
+  events: TimelineEvent[],
+  filter: FeedFilter
+): TimelineEvent[] {
+  if (filter === 'all') return events;
+  if (filter === 'status') {
+    return events.filter((ev) => ev.category === 'status');
+  }
+  if (filter === 'routine') {
+    return events.filter(
+      (ev) => ev.category === 'routine' || ev.category === 'sleep' || ev.category === 'energy'
+    );
+  }
+  return events.filter((ev) => ev.category === 'food' || ev.category === 'caffeine');
+}
+
+export function formatHistoryText(raw: string): string {
+  let text = raw.trim();
+  const quotedMatch = text.match(
+    /^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น)\s*"([\s\S]*)"$/
+  );
+  if (quotedMatch) {
+    text = quotedMatch[1];
+  } else {
+    text = text
+      .replace(/^(?:อัปเดตสถานะเป็น|อัพเดทสถานะเป็น|เปลี่ยนอารมณ์เป็น|ปรับค่าสถานะเป็น)\s*/u, '')
+      .trim();
+  }
+
+  return text
+    .replace(
+      /\s*\((?:[+-]?\d+%[^)]*|.*คาเฟอีน[^)]*|2\s*ชม\.|เริ่มฟื้นฟูพลังงานอัตโนมัติ)\)\s*$/u,
+      ''
+    )
+    .trim();
 }
 
 export function isNewerVersion(remote: string, current: string): boolean {
