@@ -1,5 +1,5 @@
 import { TIMELINE_WINDOW_MS } from '../constants';
-import type { FeedFilter, TimelineEvent } from '../types';
+import type { TimelineEvent } from '../types';
 
 export function getTodayDateKey(now: number = Date.now()): string {
   const d = new Date(now);
@@ -37,22 +37,6 @@ export function filterLast24Hours(
   return [...events]
     .filter((ev) => ev && typeof ev.timestamp === 'number' && ev.timestamp >= cutoff)
     .sort((a, b) => b.timestamp - a.timestamp);
-}
-
-export function filterTimelineByTab(
-  events: TimelineEvent[],
-  filter: FeedFilter
-): TimelineEvent[] {
-  if (filter === 'all') return events;
-  if (filter === 'status') {
-    return events.filter((ev) => ev.category === 'status');
-  }
-  if (filter === 'routine') {
-    return events.filter(
-      (ev) => ev.category === 'routine' || ev.category === 'sleep' || ev.category === 'energy'
-    );
-  }
-  return events.filter((ev) => ev.category === 'food' || ev.category === 'caffeine');
 }
 
 export function formatHistoryText(raw: string): string {

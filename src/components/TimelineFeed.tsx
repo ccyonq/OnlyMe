@@ -1,124 +1,112 @@
 import React from 'react';
-import { Trash2 } from 'lucide-react';
-import { CATEGORY_LABELS, FEED_FILTER_TABS } from '../constants';
-import type { FeedFilter, TimelineEvent } from '../types';
-import { formatHistoryText, formatRelativeThaiTime, formatThaiClock } from '../utils/statusMath';
-import { Avatar } from './Avatar';
+import { Coffee, MessageCircle, Moon, Sun, Trash2, Utensils, Zap } from 'lucide-react';
+import type { TimelineCategory, TimelineEvent } from '../types';
+import { formatHistoryText, formatThaiClock } from '../utils/statusMath';
 
 interface TimelineFeedProps {
   events: TimelineEvent[];
-  now: number;
-  activeFilter: FeedFilter;
   isAdmin: boolean;
-  onResetFilter: () => void;
   onDeleteEvent?: (eventId: string) => void;
 }
 
+const CATEGORY_STYLES: Record<
+  TimelineCategory,
+  { icon: React.FC<{ className?: string }>; badgeClass: string }
+> = {
+  routine: {
+    icon: Sun,
+    badgeClass: 'border-[#ffd6a5]/25 bg-[#ffd6a5]/[0.10] text-[#ffd6a5]',
+  },
+  food: {
+    icon: Utensils,
+    badgeClass: 'border-[#ffb5a7]/25 bg-[#ffb5a7]/[0.10] text-[#ffb5a7]',
+  },
+  caffeine: {
+    icon: Coffee,
+    badgeClass: 'border-[#ffe5a5]/25 bg-[#ffe5a5]/[0.10] text-[#ffe5a5]',
+  },
+  sleep: {
+    icon: Moon,
+    badgeClass: 'border-[#d5c6ff]/25 bg-[#d5c6ff]/[0.10] text-[#d5c6ff]',
+  },
+  energy: {
+    icon: Zap,
+    badgeClass: 'border-[#a8e6cf]/25 bg-[#a8e6cf]/[0.10] text-[#a8e6cf]',
+  },
+  status: {
+    icon: MessageCircle,
+    badgeClass: 'border-[#a7d8ff]/25 bg-[#a7d8ff]/[0.10] text-[#a7d8ff]',
+  },
+};
+
 export const TimelineFeed: React.FC<TimelineFeedProps> = ({
   events,
-  now,
-  activeFilter,
   isAdmin,
-  onResetFilter,
   onDeleteEvent,
 }) => {
-  const activeTabLabel =
-    FEED_FILTER_TABS.find((t) => t.id === activeFilter)?.label ?? 'โพสต์ทั้งหมด';
-
   return (
-    <section id="timeline-section" aria-label="กิจกรรม 24 ชั่วโมงล่าสุด" className="space-y-3">
-      {/* Feed Section Header Strip */}
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-[#3E4042]/70 bg-[#242526] px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-base font-bold text-[#E4E6EB] truncate">
-            ไทม์ไลน์ 24 ชั่วโมงล่าสุด
-          </h2>
-          <p className="text-xs text-[#B0B3B8] tabular-nums">
-            {activeTabLabel} · {events.length} รายการ
-          </p>
-        </div>
-
-        {activeFilter !== 'all' && (
-          <button
-            type="button"
-            onClick={onResetFilter}
-            className="min-h-[36px] rounded-md bg-[#3A3B3C] px-3 py-1.5 text-xs font-medium text-[#E4E6EB] whitespace-nowrap shrink-0 transition-colors hover:bg-[#4E4F50]"
-          >
-            ดูทั้งหมด
-          </button>
-        )}
+    <section
+      id="timeline-section"
+      aria-label="กิจกรรม 24 ชั่วโมงล่าสุด"
+      className="glass-surface rounded-3xl p-5"
+    >
+      <div className="mb-3.5 flex items-center justify-between gap-3">
+        <h2 className="font-display text-sm font-semibold text-white">
+          ไทม์ไลน์ 24 ชั่วโมงล่าสุด
+        </h2>
+        <span className="text-xs text-[#8f9ab4] tabular-nums">
+          {events.length} รายการ
+        </span>
       </div>
 
-      {/* Activity Stream */}
       {events.length === 0 ? (
-        <div className="rounded-lg border border-[#3E4042]/70 bg-[#242526] px-5 py-10 text-center">
-          <p className="text-sm font-medium text-[#E4E6EB]">
-            {activeFilter === 'all'
-              ? 'ยังไม่มีกิจกรรมในรอบ 24 ชั่วโมงที่ผ่านมา'
-              : `ไม่พบรายการในหมวด "${activeTabLabel}"`}
+        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-6 text-center">
+          <p className="text-xs font-medium text-[#b9c3da]">
+            ยังไม่มีกิจกรรมในรอบ 24 ชั่วโมงที่ผ่านมา
           </p>
-          <p className="mt-1 text-xs text-[#8A8D91]">
-            เมื่อมีการอัปเดตสถานะหรือกิจวัตร รายการจะปรากฏในฟีดนี้โดยอัตโนมัติ
-          </p>
-          {activeFilter !== 'all' && (
-            <button
-              type="button"
-              onClick={onResetFilter}
-              className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-md bg-[#2374E1] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B66C9]"
-            >
-              แสดงโพสต์ทั้งหมด
-            </button>
-          )}
         </div>
       ) : (
-        <ol className="space-y-3">
+        <ol className="space-y-2.5">
           {events.map((event) => {
             const displayText = formatHistoryText(event.text);
-            const categoryLabel = CATEGORY_LABELS[event.category] || 'อัปเดตสถานะ';
             const clockTime = formatThaiClock(event.timestamp);
-            const relativeTime = formatRelativeThaiTime(event.timestamp, now);
+            const style = CATEGORY_STYLES[event.category] || CATEGORY_STYLES.status;
+            const Icon = style.icon;
 
             return (
               <li
                 key={event.id}
-                className="rounded-lg border border-[#3E4042]/70 bg-[#242526] px-4 py-3.5 transition-colors hover:border-[#4E4F50]"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-2.5"
               >
-                <div className="flex items-start gap-3">
-                  <Avatar size="sm" className="mt-0.5" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${style.badgeClass}`}
+                    aria-hidden="true"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#E4E6EB] leading-snug">
-                          OnlyMe
-                        </p>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[#8A8D91] tabular-nums">
-                          <time>{clockTime}</time>
-                          <span aria-hidden="true">·</span>
-                          <span>{relativeTime}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{categoryLabel}</span>
-                        </p>
-                      </div>
-
-                      {isAdmin && onDeleteEvent && (
-                        <button
-                          type="button"
-                          onClick={() => onDeleteEvent(event.id)}
-                          aria-label={`ลบรายการ: ${displayText}`}
-                          title="ลบรายการนี้"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8A8D91] transition-colors hover:bg-[#3A3B3C] hover:text-[#F3425F] focus-visible:outline-2 focus-visible:outline-[#4599FF]"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-[#E4E6EB] break-words">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#eef1f8] leading-snug break-words">
                       {displayText}
                     </p>
+                    <time className="block text-[11px] text-[#8994ae] tabular-nums">
+                      {clockTime}
+                    </time>
                   </div>
                 </div>
+
+                {isAdmin && onDeleteEvent && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteEvent(event.id)}
+                    aria-label={`ลบรายการ: ${displayText}`}
+                    title="ลบรายการนี้"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#8994ae] transition-colors hover:bg-white/[0.08] hover:text-[#ffb5a7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb5a7]"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
               </li>
             );
           })}
